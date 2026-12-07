@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, hashPassword, requireEvaluator } from "@/lib/auth";
+import { getSessionUser, requireEvaluator } from "@/lib/auth";
 import { isSubmissionsLocked } from "@/lib/settings";
 import { isSectionUnlocked } from "@/lib/student-unlock";
 import { clampScores, suggestAcademicScore } from "@/lib/score";
@@ -246,12 +246,18 @@ export async function POST(req: Request) {
   try {
     await ensureSchemaOnce();
     const session = await getSessionUser();
-    const isEvaluator = session?.canViewSubmissions ?? false;
-    const isStudentUnlocked = session
-      ? (await isSectionUnlocked(session.id, "PROFILE")) ||
-        (await isSectionUnlocked(session.id, "ACADEMIC")) ||
-        (await isSectionUnlocked(session.id, "ALL"))
-      : false;
+    if (!session) {
+      return NextResponse.json(
+        { error: "Please log in to your existing Placement Matrix account first." },
+        { status: 401 }
+      );
+    }
+
+    const isEvaluator = session.canViewSubmissions;
+    const isStudentUnlocked =
+      (await isSectionUnlocked(session.id, "PROFILE")) ||
+      (await isSectionUnlocked(session.id, "ACADEMIC")) ||
+      (await isSectionUnlocked(session.id, "ALL"));
 
     if (!isEvaluator && !isStudentUnlocked && (await isSubmissionsLocked())) {
       return NextResponse.json(
@@ -307,22 +313,22 @@ export async function POST(req: Request) {
       );
     }
 
-    const target = session && session.role === "STUDENT" && !isEvaluator
-      ? await prisma.student.findUnique({ where: { id: session.id } })
-      : existingByReg ?? existingByEmail;
+    const target =
+      session.role === "STUDENT" && !isEvaluator
+        ? await prisma.student.findUnique({ where: { id: session.id } })
+        : existingByReg ?? existingByEmail;
 
-    if (!session && target && target.passwordHash) {
+    if (!target) {
       return NextResponse.json(
         {
           error:
-            "This student account already exists. Please log in first so your existing profile can be pre-filled and updated securely.",
+            "Only students with an existing Placement Matrix profile can fill this form. Please register your profile first.",
         },
-        { status: 401 }
+        { status: 404 }
       );
     }
 
     if (
-      session &&
       !isEvaluator &&
       ((existingByReg && existingByReg.id !== session.id) ||
         (existingByEmail && existingByEmail.id !== session.id))
@@ -354,66 +360,36 @@ export async function POST(req: Request) {
       basicDataCompletedAt: new Date(),
     };
 
-    let saved;
-    if (target) {
-      const nextAcad = target.academicOverridden
-        ? target.scoreAcademic
-        : suggestAcademicScore(tenthPercent, twelfthPercent, cgpa);
-      const breakdown = clampScores({
-        academic: nextAcad,
-        github: target.scoreGithub,
-        coding: target.scoreCoding,
-        internship: target.scoreInternship,
-        certifications: target.scoreCertifications,
-        projects: target.scoreProjects,
-        fullstack: target.scoreFullstack,
-        hackathons: target.scoreHackathons,
-        inhouse: target.scoreInhouse,
-        membership: target.scoreMembership,
-        shl: target.scoreShl,
-      });
+    const nextAcad = target.academicOverridden
+      ? target.scoreAcademic
+      : suggestAcademicScore(tenthPercent, twelfthPercent, cgpa);
+    const breakdown = clampScores({
+      academic: nextAcad,
+      github: target.scoreGithub,
+      coding: target.scoreCoding,
+      internship: target.scoreInternship,
+      certifications: target.scoreCertifications,
+      projects: target.scoreProjects,
+      fullstack: target.scoreFullstack,
+      hackathons: target.scoreHackathons,
+      inhouse: target.scoreInhouse,
+      membership: target.scoreMembership,
+      shl: target.scoreShl,
+    });
 
-      const isProfileUnlocked = await isSectionUnlocked(target.id, "PROFILE");
-      saved = await prisma.student.update({
-        where: { id: target.id },
-        data: {
-          ...basePayload,
-          ...(isEvaluator || isProfileUnlocked
-            ? { registerNumber: d.registerNumber, email: d.email }
-            : {}),
-          scoreAcademic: breakdown.academic,
-          totalScore: breakdown.total,
-        },
-        include: { scrapes: true, documents: true, projectLinks: true },
-      });
-    } else {
-      const nextAcad = suggestAcademicScore(tenthPercent, twelfthPercent, cgpa);
-      const breakdown = clampScores({
-        academic: nextAcad,
-        github: 0,
-        coding: 0,
-        internship: 0,
-        certifications: 0,
-        projects: 0,
-        fullstack: 0,
-        hackathons: 0,
-        inhouse: 0,
-        membership: 0,
-        shl: 0,
-      });
-
-      saved = await prisma.student.create({
-        data: {
-          registerNumber: d.registerNumber,
-          email: d.email,
-          ...basePayload,
-          passwordHash: d.password ? hashPassword(d.password) : null,
-          scoreAcademic: breakdown.academic,
-          totalScore: breakdown.total,
-        },
-        include: { scrapes: true, documents: true, projectLinks: true },
-      });
-    }
+    const isProfileUnlocked = await isSectionUnlocked(target.id, "PROFILE");
+    const saved = await prisma.student.update({
+      where: { id: target.id },
+      data: {
+        ...basePayload,
+        ...(isEvaluator || isProfileUnlocked
+          ? { registerNumber: d.registerNumber, email: d.email }
+          : {}),
+        scoreAcademic: breakdown.academic,
+        totalScore: breakdown.total,
+      },
+      include: { scrapes: true, documents: true, projectLinks: true },
+    });
 
     return NextResponse.json({
       student: toDto(saved),

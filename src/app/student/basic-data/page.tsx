@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft, ClipboardList, Lock } from "lucide-react";
 import { BasicDataForm } from "@/components/student/basic-data-form";
 import { getSessionUser } from "@/lib/auth";
 import { isSubmissionsLocked } from "@/lib/settings";
 import { getStudentUnlock } from "@/lib/student-unlock";
 import { ensureSchemaOnce } from "@/lib/migrate";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +20,21 @@ export const metadata: Metadata = {
 export default async function StudentBasicDataPage() {
   await ensureSchemaOnce();
   const user = await getSessionUser();
-  const isEvaluator = user?.canViewSubmissions ?? false;
+  if (!user) {
+    redirect("/login");
+  }
+
+  const existing = await prisma.student.findUnique({
+    where: { id: user.id },
+    select: { id: true },
+  });
+  if (!existing) {
+    redirect("/student/submit");
+  }
+
+  const isEvaluator = user.canViewSubmissions;
   const locked = !isEvaluator && (await isSubmissionsLocked());
-  const unlock = user ? await getStudentUnlock(user.id) : null;
+  const unlock = await getStudentUnlock(user.id);
   const isUnlocked = !!unlock && unlock.sections.length > 0;
   const effectiveLocked = locked && !isUnlocked;
 

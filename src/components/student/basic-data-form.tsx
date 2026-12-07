@@ -308,19 +308,6 @@ export function BasicDataForm({ locked = false }: { locked?: boolean }) {
         </div>
       </div>
 
-      {!sessionUser && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs">
-          <p className="text-[#1c2024] dark:text-slate-200">
-            Already have a Placement Matrix account? Log in to pre-fill your existing details.
-          </p>
-          <Link href="/login">
-            <Button variant="outline" size="sm" className="h-7 text-xs">
-              Sign in first
-            </Button>
-          </Link>
-        </div>
-      )}
-
       {result && (
         <div className="rounded-xl border border-[#b8ddc4] bg-[#eaf4ed] p-4 dark:border-[#265335] dark:bg-[#133822]">
           <div className="flex items-start gap-2.5">
@@ -714,48 +701,6 @@ export function BasicDataForm({ locked = false }: { locked?: boolean }) {
             </div>
           </div>
         </div>
-
-        {/* Optional Password if new student */}
-        {!hasProfile && (
-          <div className="rounded-lg border border-[#e2ded5] bg-[#faf8f4] p-4 dark:border-[#2a3341] dark:bg-[#161c24]">
-            <p className="text-xs font-semibold text-[#1c2024] dark:text-white">
-              Portal Password (Optional — for new students)
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
-              Set a password if you haven&apos;t registered yet so you can log in later to view or update your details.
-            </p>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="password">Password (min 8 chars)</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={form.password}
-                  onChange={(e) => updateField("password", e.target.value)}
-                  disabled={locked}
-                  className={`mt-1 ${errors.password ? "border-red-500" : ""}`}
-                />
-                {errors.password && (
-                  <p className="mt-0.5 text-[11px] text-red-500">{errors.password}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  value={form.confirmPassword}
-                  onChange={(e) => updateField("confirmPassword", e.target.value)}
-                  disabled={locked}
-                  className={`mt-1 ${errors.confirmPassword ? "border-red-500" : ""}`}
-                />
-                {errors.confirmPassword && (
-                  <p className="mt-0.5 text-[11px] text-red-500">{errors.confirmPassword}</p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#ece8df] pt-4 dark:border-[#2a3341]">
           <Link href="/">
