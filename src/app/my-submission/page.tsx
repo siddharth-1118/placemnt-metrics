@@ -5,6 +5,7 @@ import { Lock, Unlock } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
 import { isSubmissionsLocked } from "@/lib/settings";
 import { getStudentUnlock, getUnlockedSectionLabels } from "@/lib/student-unlock";
+import { ensureSchemaOnce } from "@/lib/migrate";
 import { prisma } from "@/lib/prisma";
 import { toDto } from "@/lib/dto";
 import { ScrapeCards } from "@/components/dashboard/read-only-cards";
@@ -57,6 +58,7 @@ function ScoreRow({
 }
 
 export default async function MySubmissionPage() {
+  await ensureSchemaOnce();
   const user = await getSessionUser();
   if (!user) redirect("/login");
 

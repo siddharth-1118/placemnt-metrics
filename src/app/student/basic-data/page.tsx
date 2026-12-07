@@ -5,6 +5,7 @@ import { BasicDataForm } from "@/components/student/basic-data-form";
 import { getSessionUser } from "@/lib/auth";
 import { isSubmissionsLocked } from "@/lib/settings";
 import { getStudentUnlock } from "@/lib/student-unlock";
+import { ensureSchemaOnce } from "@/lib/migrate";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function StudentBasicDataPage() {
+  await ensureSchemaOnce();
   const user = await getSessionUser();
   const isEvaluator = user?.canViewSubmissions ?? false;
   const locked = !isEvaluator && (await isSubmissionsLocked());

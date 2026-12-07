@@ -6,6 +6,7 @@ import { isSubmissionsLocked } from "@/lib/settings";
 import { isSectionUnlocked } from "@/lib/student-unlock";
 import { clampScores, suggestAcademicScore } from "@/lib/score";
 import { toDto } from "@/lib/dto";
+import { ensureSchemaOnce } from "@/lib/migrate";
 
 export const dynamic = "force-dynamic";
 
@@ -197,6 +198,7 @@ const basicDataSchema = z.object({
 /** POST /api/students/basic-data — save II Year (2025-2029) Student Basic Data & FA Details */
 export async function POST(req: Request) {
   try {
+    await ensureSchemaOnce();
     const session = await getSessionUser();
     const isEvaluator = session?.canViewSubmissions ?? false;
     const isStudentUnlocked = session

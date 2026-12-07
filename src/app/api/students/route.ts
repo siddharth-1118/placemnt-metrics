@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth";
 import { isSubmissionsLocked } from "@/lib/settings";
 import { isSectionUnlocked } from "@/lib/student-unlock";
+import { ensureSchemaOnce } from "@/lib/migrate";
 import type { StudentDto } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,7 @@ const submitSchema = z.object({
 
 /** GET /api/students — evaluator-only leaderboard (ranked, all students, lightweight & fast) */
 export async function GET() {
+  await ensureSchemaOnce();
   const { user, error } = await requireEvaluator();
   if (error) return error;
 

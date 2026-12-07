@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireEvaluator } from "@/lib/auth";
 import { buildXlsx, type XlsxRow } from "@/lib/xlsx";
+import { ensureSchemaOnce } from "@/lib/migrate";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
  * sheet of Student Basic Data & FA Details, sorted by Registration Number.
  */
 export async function GET() {
+  await ensureSchemaOnce();
   const { error } = await requireEvaluator();
   if (error) return error;
 

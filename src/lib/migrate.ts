@@ -25,30 +25,61 @@ const INITIAL_ADMIN_HASH =
   "d45435861c517a84d8b9dee1d5f5ad7f:945c8098a6442b6b8f956e9c8c251a019c364a78f989601e516779833f8633c38a5cd802e2fb55f344d749669463a30bc18f41a1eb629a3ab20541f9e2b41d5b";
 
 const REQUIRED_COLUMNS: { name: string; ddl: string }[] = [
-  { name: "isSuperAdmin", ddl: `ALTER TABLE "Student" ADD COLUMN "isSuperAdmin" BOOLEAN NOT NULL DEFAULT false` },
-  { name: "canViewSubmissions", ddl: `ALTER TABLE "Student" ADD COLUMN "canViewSubmissions" BOOLEAN NOT NULL DEFAULT false` },
-  { name: "canScore", ddl: `ALTER TABLE "Student" ADD COLUMN "canScore" BOOLEAN NOT NULL DEFAULT false` },
-  { name: "permissionScopes", ddl: `ALTER TABLE "Student" ADD COLUMN "permissionScopes" TEXT NOT NULL DEFAULT '[]'` },
-  { name: "scoreCertifications", ddl: `ALTER TABLE "Student" ADD COLUMN "scoreCertifications" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "scoreFullstack", ddl: `ALTER TABLE "Student" ADD COLUMN "scoreFullstack" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "scoreHackathons", ddl: `ALTER TABLE "Student" ADD COLUMN "scoreHackathons" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "scoreInhouse", ddl: `ALTER TABLE "Student" ADD COLUMN "scoreInhouse" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "scoreMembership", ddl: `ALTER TABLE "Student" ADD COLUMN "scoreMembership" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "scoreShl", ddl: `ALTER TABLE "Student" ADD COLUMN "scoreShl" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "sgpaSem1", ddl: `ALTER TABLE "Student" ADD COLUMN "sgpaSem1" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "sgpaSem2", ddl: `ALTER TABLE "Student" ADD COLUMN "sgpaSem2" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "sgpaSem3", ddl: `ALTER TABLE "Student" ADD COLUMN "sgpaSem3" DOUBLE PRECISION NOT NULL DEFAULT 0` },
-  { name: "dob", ddl: `ALTER TABLE "Student" ADD COLUMN "dob" TEXT` },
-  { name: "personalEmail", ddl: `ALTER TABLE "Student" ADD COLUMN "personalEmail" TEXT` },
-  { name: "mobileNumber", ddl: `ALTER TABLE "Student" ADD COLUMN "mobileNumber" TEXT` },
-  { name: "alternateMobileNumber", ddl: `ALTER TABLE "Student" ADD COLUMN "alternateMobileNumber" TEXT` },
-  { name: "department", ddl: `ALTER TABLE "Student" ADD COLUMN "department" TEXT` },
-  { name: "specialization", ddl: `ALTER TABLE "Student" ADD COLUMN "specialization" TEXT` },
-  { name: "section", ddl: `ALTER TABLE "Student" ADD COLUMN "section" TEXT` },
-  { name: "facultyAdvisorEmail", ddl: `ALTER TABLE "Student" ADD COLUMN "facultyAdvisorEmail" TEXT` },
-  { name: "facultyAdvisorMobile", ddl: `ALTER TABLE "Student" ADD COLUMN "facultyAdvisorMobile" TEXT` },
-  { name: "basicDataCompletedAt", ddl: `ALTER TABLE "Student" ADD COLUMN "basicDataCompletedAt" TIMESTAMP(3)` },
+  { name: "isSuperAdmin", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "isSuperAdmin" BOOLEAN NOT NULL DEFAULT false` },
+  { name: "canViewSubmissions", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "canViewSubmissions" BOOLEAN NOT NULL DEFAULT false` },
+  { name: "canScore", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "canScore" BOOLEAN NOT NULL DEFAULT false` },
+  { name: "permissionScopes", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "permissionScopes" TEXT NOT NULL DEFAULT '[]'` },
+  { name: "scoreCertifications", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "scoreCertifications" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "scoreFullstack", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "scoreFullstack" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "scoreHackathons", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "scoreHackathons" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "scoreInhouse", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "scoreInhouse" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "scoreMembership", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "scoreMembership" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "scoreShl", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "scoreShl" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "sgpaSem1", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "sgpaSem1" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "sgpaSem2", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "sgpaSem2" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "sgpaSem3", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "sgpaSem3" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "dob", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "dob" TEXT` },
+  { name: "personalEmail", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "personalEmail" TEXT` },
+  { name: "mobileNumber", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "mobileNumber" TEXT` },
+  { name: "alternateMobileNumber", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "alternateMobileNumber" TEXT` },
+  { name: "department", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "department" TEXT` },
+  { name: "specialization", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "specialization" TEXT` },
+  { name: "section", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "section" TEXT` },
+  { name: "facultyAdvisorEmail", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "facultyAdvisorEmail" TEXT` },
+  { name: "facultyAdvisorMobile", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "facultyAdvisorMobile" TEXT` },
+  { name: "basicDataCompletedAt", ddl: `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "basicDataCompletedAt" TIMESTAMP(3)` },
 ];
+
+const globalForSchema = globalThis as unknown as {
+  __ensureSchemaPromise?: Promise<EnsureSchemaResult>;
+};
+
+/**
+ * Cached once-per-process schema self-heal for Postgres/Supabase deployments.
+ * Safe to call at the start of API routes; no-ops on local SQLite.
+ */
+export function ensureSchemaOnce(): Promise<EnsureSchemaResult> {
+  if (!isPostgres()) {
+    return Promise.resolve({
+      ok: true,
+      dialect: "sqlite",
+      addedColumns: [],
+      adminCreated: false,
+      adminPromoted: 0,
+      scopesMigrated: 0,
+    });
+  }
+  if (!globalForSchema.__ensureSchemaPromise) {
+    globalForSchema.__ensureSchemaPromise = ensureSchema().then((res) => {
+      if (!res.ok) {
+        // Allow retry on next request if transient error occurred
+        globalForSchema.__ensureSchemaPromise = undefined;
+      }
+      return res;
+    });
+  }
+  return globalForSchema.__ensureSchemaPromise;
+}
 
 export interface EnsureSchemaResult {
   ok: boolean;

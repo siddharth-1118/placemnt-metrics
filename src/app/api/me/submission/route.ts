@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { toDto, redactReviewers } from "@/lib/dto";
 import { getSessionUser } from "@/lib/auth";
 import { getStudentUnlock } from "@/lib/student-unlock";
+import { ensureSchemaOnce } from "@/lib/migrate";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
  * payloads and scores. Students can never see anyone else's data here.
  */
 export async function GET() {
+  await ensureSchemaOnce();
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
