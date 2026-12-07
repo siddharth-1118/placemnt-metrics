@@ -1,0 +1,25 @@
+* [33m167e281[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m Add calendar date picker for Date of Birth in DD-MM-YYYY format
+* [33m604fb29[m Require login and existing profile for Student Basic Data
+* [33m01337e7[m Add separate Coordinator & Super Admin Basic Data view
+* [33m52023f1[m Auto-heal missing Postgres Student columns on API/page load
+* [33m6e28565[m Add separate Student Basic Data & FA Details webpage and Excel export
+* [33m3d0290c[m feat: add project & full-stack links filtering, badge indicators, batch verification, and quick score award controls
+* [33meaee402[m feat: Super Admin all-students batch edit access and 1-click global section unlock
+* [33m9fc8b88[m feat: super admin student edit access control and section unlocking system
+* [33m700524d[m feat: require document report for in-house projects alongside deployed links
+* [33mabb4504[m perf: make document approval and score saving instant (<1s) by removing archive overhead, adding optimistic state updates, and optimizing queries
+* [33m537f63f[m perf: eliminate server bottlenecks for 60 concurrent users, optimize scrapers with fast timeouts, and generate clickable Excel hyperlinks
+* [33m5811a08[m fix: optimize GitHub and LeetCode scrapers with parallel queries, mirror failovers, and await completion
+* [33mdc9899a[m feat: auto-calculate CGPA marks robustly across portal/export and harden concurrency for high traffic
+* [33mbff0da4[m fix: output pure clickable URLs in individual marksheet and link columns in Excel export
+* [33m76facbb[m feat: separate each link and uploaded document into individual columns under respective headings in Excel export
+* [33m932e640[m feat: include student GitHub, LeetCode, project links and uploaded document proofs in Excel export
+* [33m075f9aa[m fix: enable coordinator profile links editing and disable stale page caching on reload
+* [33m87a65ec[m perf: boost portal speed with SSR preloading, lightweight payloads, and redundant archive removal
+* [33m27d11c0[m fix: make Excel export reliable with payload generator and auto-switch pooler port
+* [33m225146c[m fix: resolve EMAXCONNSESSION pool exhaustion, enable coordinator academic marks editing, and harden submission error handling
+* [33m749696c[m fix: harden student detail fetch and error handling against unhandled server exceptions
+* [33m002bfd8[m fix: allow GitHub coordinators to score and verify candidates with persisted verified status
+* [33m958bbe5[m fix: declare explicit TypeScript interface for Office Scripts live sync
+* [33mcf78800[m fix: correct domain to placement-metrics.vercel.app and harden Office Script range clearing
+* [33m2b7a260[m feat: real-time OneDrive and Excel Online live sync feed with interactive setup
