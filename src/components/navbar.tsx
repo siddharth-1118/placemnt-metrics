@@ -56,7 +56,7 @@ export function Navbar({ user }: NavbarProps) {
       { href: "/coordinator/dashboard#students", label: "Students" },
       { href: "/coordinator/dashboard#scores", label: "Scores" },
       { href: "/coordinator/dashboard#reports", label: "Reports" },
-      { href: "/student/basic-data", label: "Basic Data" },
+      { href: "/coordinator/basic-data", label: "Basic Data" },
       { href: "/#matrix", label: "Placement Matrix" },
       { href: "/coordinator/profile", label: "My Profile" },
     ];

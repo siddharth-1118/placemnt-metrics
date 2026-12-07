@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, hashPassword } from "@/lib/auth";
+import { getSessionUser, hashPassword, requireEvaluator } from "@/lib/auth";
 import { isSubmissionsLocked } from "@/lib/settings";
 import { isSectionUnlocked } from "@/lib/student-unlock";
 import { clampScores, suggestAcademicScore } from "@/lib/score";
@@ -194,6 +194,52 @@ const basicDataSchema = z.object({
     .optional()
     .or(z.literal("")),
 });
+
+/** GET /api/students/basic-data — evaluator-only list of Student Basic Data & FA Details */
+export async function GET() {
+  await ensureSchemaOnce();
+  const { error } = await requireEvaluator();
+  if (error) return error;
+
+  const students = await prisma.student.findMany({
+    where: {
+      NOT: { registerNumber: { startsWith: "COORD-" } },
+    },
+    orderBy: [{ registerNumber: "asc" }],
+    select: {
+      id: true,
+      registerNumber: true,
+      fullName: true,
+      dob: true,
+      email: true,
+      personalEmail: true,
+      mobileNumber: true,
+      alternateMobileNumber: true,
+      tenthPercent: true,
+      twelfthPercent: true,
+      cgpa: true,
+      sgpaSem3: true,
+      department: true,
+      specialization: true,
+      section: true,
+      facultyAdvisor: true,
+      facultyAdvisorEmail: true,
+      facultyAdvisorMobile: true,
+      basicDataCompletedAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return NextResponse.json({
+    students: students.map((s) => ({
+      ...s,
+      basicDataCompletedAt: s.basicDataCompletedAt
+        ? s.basicDataCompletedAt.toISOString()
+        : null,
+      updatedAt: s.updatedAt.toISOString(),
+    })),
+  });
+}
 
 /** POST /api/students/basic-data — save II Year (2025-2029) Student Basic Data & FA Details */
 export async function POST(req: Request) {

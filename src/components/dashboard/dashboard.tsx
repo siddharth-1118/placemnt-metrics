@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Calculator,
   Download,
@@ -1394,13 +1395,21 @@ export function Dashboard({
                     Consolidated &amp; sorted by Registration Number: DOB, personal email, mobile numbers, 3rd Sem CGPA, full department/specialization &amp; FA details.
                   </p>
                 </div>
-                <a
-                  href="/api/students/basic-data/export"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#165b33] bg-white px-3 text-xs font-medium text-[#165b33] transition hover:bg-[#eaf4ed] dark:border-[#20683f] dark:bg-[#1b222c] dark:text-[#78d69f] dark:hover:bg-[#153422]"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Download Basic Data</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/coordinator/basic-data"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#165b33] px-3 text-xs font-medium text-white transition hover:bg-[#124929]"
+                  >
+                    <span>View Basic Data</span>
+                  </Link>
+                  <a
+                    href="/api/students/basic-data/export"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#165b33] bg-white px-3 text-xs font-medium text-[#165b33] transition hover:bg-[#eaf4ed] dark:border-[#20683f] dark:bg-[#1b222c] dark:text-[#78d69f] dark:hover:bg-[#153422]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download Basic Data</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
