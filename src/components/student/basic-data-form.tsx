@@ -16,6 +16,20 @@ import type { StudentDto } from "@/lib/types";
 
 type FieldErrors = Record<string, string>;
 
+/** Convert DD-MM-YYYY (stored/API format) -> YYYY-MM-DD (HTML date input value). */
+function ddMmYyyyToIso(dob: string): string {
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dob.trim());
+  if (!m) return "";
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
+/** Convert YYYY-MM-DD (HTML date input value) -> DD-MM-YYYY (stored/API format). */
+function isoToDdMmYyyy(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!m) return "";
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
 const DEPARTMENT_SUGGESTIONS = [
   "Computer Science and Engineering",
   "Computing Technologies",
@@ -410,12 +424,19 @@ export function BasicDataForm({ locked = false }: { locked?: boolean }) {
               </Label>
               <Input
                 id="dob"
-                placeholder="DD-MM-YYYY (e.g. 15-08-2007)"
-                value={form.dob}
-                onChange={(e) => updateField("dob", e.target.value)}
+                type="date"
+                min="1990-01-01"
+                max="2015-12-31"
+                value={ddMmYyyyToIso(form.dob)}
+                onChange={(e) => updateField("dob", isoToDdMmYyyy(e.target.value))}
                 disabled={locked}
                 className={`mt-1 ${errors.dob ? "border-red-500" : ""}`}
               />
+              {form.dob && (
+                <p className="mt-1 text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
+                  Selected (DD-MM-YYYY): <strong className="font-mono">{form.dob}</strong>
+                </p>
+              )}
               {errors.dob && (
                 <p className="mt-0.5 text-[11px] text-red-500">{errors.dob}</p>
               )}
