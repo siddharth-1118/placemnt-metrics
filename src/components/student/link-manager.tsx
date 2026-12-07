@@ -1,27 +1,51 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Loader2, Plus, Trash2, CheckCircle2, Clock, XCircle } from "lucide-react";
-import { Badge, Button, Card, CardContent, Input, Label } from "@/components/ui";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Loader2,
+  Plus,
+  Trash2,
+  XCircle,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Input,
+  Label,
+  Select,
+} from "@/components/ui";
 import { LINK_CATEGORIES, linkCategoryLabel } from "@/lib/categories";
 import type { ProjectLinkDto } from "@/lib/types";
 
 function statusBadge(status: ProjectLinkDto["status"]) {
   if (status === "VERIFIED")
     return (
-      <Badge variant="success" className="gap-1">
-        <CheckCircle2 className="h-3 w-3" /> Verified
+      <Badge variant="success">
+        <CheckCircle2 className="h-3 w-3" />
+        <span>Verified</span>
       </Badge>
     );
   if (status === "REJECTED")
     return (
-      <Badge variant="destructive" className="gap-1">
-        <XCircle className="h-3 w-3" /> Rejected
+      <Badge variant="destructive">
+        <XCircle className="h-3 w-3" />
+        <span>Rejected</span>
       </Badge>
     );
   return (
-    <Badge variant="warning" className="gap-1">
-      <Clock className="h-3 w-3" /> Pending
+    <Badge variant="warning">
+      <Clock className="h-3 w-3" />
+      <span>Pending</span>
     </Badge>
   );
 }
@@ -35,7 +59,6 @@ export function LinkManager({
   onChanged?: () => void;
 }) {
   const [links, setLinks] = useState<ProjectLinkDto[]>(initialLinks ?? []);
-  const [loaded, setLoaded] = useState(true);
   const [category, setCategory] = useState(LINK_CATEGORIES[0].key);
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
@@ -51,18 +74,16 @@ export function LinkManager({
       }
     } catch {
       /* transient */
-    } finally {
-      setLoaded(true);
     }
   }
 
   async function add() {
     setError(null);
-    if (!label.trim()) return setError("Please enter a title or label for the project");
+    if (!label.trim()) return setError("Please enter a title or label for the project.");
     try {
       new URL(url.trim());
     } catch {
-      return setError("Please enter a valid URL (e.g. https://my-app.vercel.app)");
+      return setError("Please enter a valid URL starting with https:// or http://");
     }
     setBusy(true);
     try {
@@ -101,85 +122,95 @@ export function LinkManager({
   }
 
   return (
-    <Card className="rounded-md border border-[#e2ded5] bg-white p-4 dark:border-[#262f3c] dark:bg-[#1b222c]">
-      <CardContent className="space-y-4 p-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#1c2024] dark:text-white">Project &amp; Live Deployment Links</h3>
-          <p className="mt-0.5 text-xs text-[#5c6470] dark:text-[#94a3b8]">
-            Deployed links, GitHub code repositories, and in-house laboratory projects for coordinator audit.
-          </p>
-        </div>
+    <Card>
+      <CardHeader className="border-b border-border">
+        <CardTitle>Project, Full-Stack &amp; In-House Links</CardTitle>
+        <CardDescription>
+          Add deployed web apps, GitHub repositories, Full-Stack (FSD) apps, and UROP/SERI project links for evaluation.
+        </CardDescription>
+      </CardHeader>
 
+      <CardContent className="space-y-4 pt-5">
         {error && (
-          <div className="rounded border border-[#f8c4c4] bg-[#fdeded] p-2.5 text-xs text-[#a82424] dark:border-[#5e2626] dark:bg-[#3d1818] dark:text-[#f38d8d]">
-            {error}
+          <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
-        {/* Input bar */}
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,2fr)_auto]">
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="h-8 rounded-md border border-[#d8d3c7] bg-white px-2.5 text-xs text-[#1c2024] outline-none dark:border-[#333e4e] dark:bg-[#1b222c] dark:text-[#f0ede6]"
-          >
-            {LINK_CATEGORIES.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-          <Input
-            placeholder="Project Title"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            className="h-8 text-xs"
-          />
-          <Input
-            placeholder="https://..."
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className="h-8 font-mono text-xs"
-          />
-          <Button
-            type="button"
-            size="sm"
-            disabled={busy}
-            onClick={add}
-            className="h-8 gap-1 bg-[#165b33] px-3 text-xs font-medium text-white hover:bg-[#124929]"
-          >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-            <span>Add Link</span>
-          </Button>
+        {/* Input Form */}
+        <div className="grid gap-3 rounded-lg border border-border bg-muted/25 p-3.5 sm:grid-cols-12">
+          <div className="space-y-1 sm:col-span-3">
+            <Label className="text-[11px]">Category *</Label>
+            <Select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full"
+            >
+              {LINK_CATEGORIES.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-1 sm:col-span-3">
+            <Label className="text-[11px]">Project Title *</Label>
+            <Input
+              placeholder="e.g. E-Commerce FSD App"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1 sm:col-span-4">
+            <Label className="text-[11px]">Repository or Live URL *</Label>
+            <Input
+              placeholder="https://github.com/..."
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              className="font-mono"
+            />
+          </div>
+          <div className="flex items-end sm:col-span-2">
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={add}
+              className="w-full"
+            >
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+              <span>Add Link</span>
+            </Button>
+          </div>
         </div>
 
-        {/* Links list */}
+        {/* Links List */}
         {links.length === 0 ? (
-          <p className="py-4 text-center text-xs text-[#5c6470] dark:text-[#94a3b8]">
-            No project links submitted yet.
-          </p>
+          <EmptyState icon={ExternalLink} title="No project links submitted yet">
+            Add your deployed applications, GitHub repositories, or in-house project links above.
+          </EmptyState>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {links.map((l) => (
               <li
                 key={l.id}
-                className="flex items-center gap-2 rounded border border-[#e2ded5] bg-[#faf8f5] p-2 text-xs dark:border-[#262f3c] dark:bg-[#161c24]"
+                className="flex flex-wrap items-center gap-2.5 rounded-md border border-border bg-card px-3.5 py-2.5 text-xs"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-[#1c2024] dark:text-white">{l.label}</span>
-                    <span className="rounded border border-[#ded9ce] bg-white px-1.5 py-0.2 text-[10px] text-[#5c6470] dark:border-[#323d4c] dark:bg-[#1b222c] dark:text-[#94a3b8]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-foreground">{l.label}</span>
+                    <Badge variant="secondary" className="text-[10px]">
                       {linkCategoryLabel(l.category)}
-                    </span>
+                    </Badge>
                   </div>
                   <a
                     href={l.url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-[#165b33] hover:underline dark:text-[#78d69f]"
+                    className="mt-0.5 inline-flex max-w-full items-center gap-1 font-mono text-[11px] text-emerald-700 hover:underline dark:text-emerald-400"
                   >
-                    <span className="truncate max-w-sm">{l.url}</span>
-                    <ExternalLink className="h-3 w-3" />
+                    <span className="truncate">{l.url}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" />
                   </a>
                 </div>
                 {statusBadge(l.status)}
@@ -187,11 +218,11 @@ export function LinkManager({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-[#5c6470] hover:text-[#a82424]"
-                    aria-label="Remove"
+                    className="h-7 w-7 text-muted-foreground hover:text-red-600"
+                    aria-label="Remove link"
                     onClick={() => remove(l.id)}
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 )}
               </li>

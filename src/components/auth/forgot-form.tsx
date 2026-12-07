@@ -3,14 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, KeyRound, Loader2 } from "lucide-react";
-import { Button, Card, CardContent, Input, Label } from "@/components/ui";
+import { Button, Input, Label } from "@/components/ui";
 
-/**
- * Shared forgot-password request form — used on the dedicated
- * /forgot-password portal and embedded in the login page. After sending,
- * the student sees confirmation and is told to collect the new password
- * from a coordinator (no self-service password setting).
- */
 export function ForgotPasswordForm() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
@@ -46,14 +40,14 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <div className="space-y-4 py-4 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/15">
-          <KeyRound className="h-6 w-6 text-primary" />
+      <div className="space-y-3 py-3 text-center">
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+          <KeyRound className="h-5 w-5" />
         </div>
-        <p className="text-lg font-semibold">Request sent</p>
-        <p className="mx-auto max-w-sm text-sm text-muted-foreground">
-          Your coordinator has been notified. They will verify your identity and issue a new
-          password — collect it from them (in person or via college email), then sign in.
+        <p className="text-sm font-semibold text-foreground">Request submitted</p>
+        <p className="mx-auto max-w-sm text-xs leading-relaxed text-muted-foreground">
+          Your coordinator has been notified. Once approved, sign in using your email and any
+          new password you choose.
         </p>
         <Button variant="outline" className="w-full" onClick={() => router.push("/login")}>
           Back to sign in
@@ -63,14 +57,15 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onRequestReset} className="space-y-4" noValidate>
+    <form onSubmit={onRequestReset} className="space-y-3.5" noValidate>
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+        <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
       <div className="space-y-1.5">
-        <Label htmlFor="fp-name">Full name</Label>
+        <Label htmlFor="fp-name">Full Name *</Label>
         <Input
           id="fp-name"
           placeholder="As submitted in your profile"
@@ -80,7 +75,7 @@ export function ForgotPasswordForm() {
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="fp-email">Email</Label>
+        <Label htmlFor="fp-email">Registered Email *</Label>
         <Input
           id="fp-email"
           type="email"
@@ -92,18 +87,19 @@ export function ForgotPasswordForm() {
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="fp-reg">Register number</Label>
+        <Label htmlFor="fp-reg">Register Number *</Label>
         <Input
           id="fp-reg"
-          placeholder="RA…"
+          placeholder="RA2211003010001"
+          className="font-mono uppercase"
           value={registerNumber}
           onChange={(e) => setRegisterNumber(e.target.value)}
           required
         />
       </div>
       <Button type="submit" className="w-full" disabled={busy}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-        Send reset request
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
+        <span>Send Reset Request</span>
       </Button>
     </form>
   );

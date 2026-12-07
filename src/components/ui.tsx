@@ -14,17 +14,17 @@ type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   default:
-    "bg-[#165b33] text-white hover:bg-[#124929] shadow-sm dark:bg-[#20683f] dark:hover:bg-[#175231]",
+    "bg-emerald-700 text-white hover:bg-emerald-800 shadow-xs dark:bg-emerald-600 dark:hover:bg-emerald-500",
   secondary:
-    "border border-[#ded9ce] bg-[#f0ece4] text-[#1c2024] hover:bg-[#e6e1d6] dark:border-[#323d4c] dark:bg-[#232b36] dark:text-[#f0ede6] dark:hover:bg-[#2b3543]",
+    "border border-border bg-secondary text-secondary-foreground hover:bg-secondary/80",
   outline:
-    "border border-[#d8d3c7] bg-white text-[#1c2024] hover:bg-[#f7f5ef] dark:border-[#333e4e] dark:bg-[#1b222c] dark:text-[#f0ede6] dark:hover:bg-[#232b36]",
+    "border border-border bg-card text-foreground hover:bg-muted",
   ghost:
-    "text-[#1c2024] hover:bg-[#f0ece4] dark:text-[#f0ede6] dark:hover:bg-[#232b36]",
+    "text-muted-foreground hover:bg-muted hover:text-foreground",
   destructive:
-    "bg-[#a82424] text-white hover:bg-[#8f1d1d] shadow-sm",
+    "bg-red-600 text-white hover:bg-red-700 shadow-xs dark:bg-red-600 dark:hover:bg-red-500",
   success:
-    "bg-[#165b33] text-white hover:bg-[#124929] shadow-sm",
+    "bg-emerald-700 text-white hover:bg-emerald-800 shadow-xs dark:bg-emerald-600 dark:hover:bg-emerald-500",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -46,7 +46,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex select-none items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165b33]/50 disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex select-none items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
         buttonVariants[variant],
         buttonSizes[size],
         className
@@ -66,7 +66,25 @@ export const Input = React.forwardRef<
     <input
       ref={ref}
       className={cn(
-        "flex h-9 w-full rounded-md border border-[#d8d3c7] bg-white px-3 py-1.5 text-xs text-[#1c2024] shadow-none outline-none transition-colors placeholder:text-[#88909c] focus:border-[#165b33] focus:ring-1 focus:ring-[#165b33] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#333e4e] dark:bg-[#1b222c] dark:text-[#f0ede6]",
+        "flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:border-emerald-500 dark:focus:ring-emerald-500/20",
+        className
+      )}
+      {...props}
+    />
+  );
+});
+
+/* -------------------------------- Select -------------------------------- */
+
+export const Select = React.forwardRef<
+  HTMLSelectElement,
+  React.SelectHTMLAttributes<HTMLSelectElement>
+>(function Select({ className, ...props }, ref) {
+  return (
+    <select
+      ref={ref}
+      className={cn(
+        "flex h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:border-emerald-500",
         className
       )}
       {...props}
@@ -79,10 +97,7 @@ export const Input = React.forwardRef<
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn(
-        "text-xs font-semibold text-[#1c2024] dark:text-[#f0ede6]",
-        className
-      )}
+      className={cn("text-xs font-medium text-foreground", className)}
       {...props}
     />
   );
@@ -98,18 +113,24 @@ export function Badge({
   variant?: "default" | "secondary" | "outline" | "success" | "warning" | "destructive";
 }) {
   const variants = {
-    default: "bg-[#eaf4ed] text-[#165b33] border border-[#b8ddc4] dark:bg-[#143a24] dark:text-[#7fdca4] dark:border-[#215736]",
-    secondary: "bg-[#f0ece4] text-[#474f5a] border border-[#ded9ce] dark:bg-[#232b36] dark:text-[#cbd5e1] dark:border-[#333e4e]",
-    outline: "border border-[#d8d3c7] text-[#474f5a] dark:border-[#333e4e] dark:text-[#cbd5e1]",
-    success: "bg-[#eaf4ed] text-[#165b33] border border-[#b8ddc4] dark:bg-[#143a24] dark:text-[#7fdca4] dark:border-[#215736]",
-    warning: "bg-[#fef8ea] text-[#92540d] border border-[#f6e0ad] dark:bg-[#38280f] dark:text-[#f3b55c] dark:border-[#5c431a]",
-    destructive: "bg-[#fdf0f0] text-[#a82424] border border-[#f8c4c4] dark:bg-[#3d1818] dark:text-[#f38d8d] dark:border-[#5e2626]",
+    default:
+      "border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300",
+    secondary:
+      "border border-border bg-muted text-muted-foreground",
+    outline:
+      "border border-border bg-transparent text-muted-foreground",
+    success:
+      "border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300",
+    warning:
+      "border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300",
+    destructive:
+      "border border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300",
   } as const;
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium tracking-tight",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium",
         variants[variant],
         className
       )}
@@ -124,7 +145,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-lg border border-[#e5e1d8] bg-white text-card-foreground shadow-sm dark:border-[#2a3341] dark:bg-[#1b222c]",
+        "rounded-lg border border-border bg-card text-card-foreground shadow-card",
         className
       )}
       {...props}
@@ -139,18 +160,72 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("text-sm font-bold text-[#1c2024] dark:text-white leading-tight", className)}
+      className={cn("text-sm font-semibold text-foreground leading-tight", className)}
       {...props}
     />
   );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-xs text-[#5c6470] dark:text-[#94a3b8] leading-relaxed", className)} {...props} />;
+  return (
+    <p
+      className={cn("text-xs text-muted-foreground leading-relaxed", className)}
+      {...props}
+    />
+  );
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("p-5 pt-0", className)} {...props} />;
+}
+
+/* ------------------------------- StatCard ------------------------------- */
+
+export function StatCard({
+  label,
+  value,
+  subtext,
+  icon: Icon,
+  tone = "neutral",
+  onClick,
+}: {
+  label: string;
+  value: React.ReactNode;
+  subtext?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  tone?: "neutral" | "emerald" | "amber" | "red";
+  onClick?: () => void;
+}) {
+  const iconTone = {
+    neutral: "bg-muted text-muted-foreground",
+    emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400",
+    amber: "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400",
+    red: "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-400",
+  }[tone];
+
+  const Tag = onClick ? "button" : "div";
+
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-start justify-between rounded-lg border border-border bg-card p-4 text-left shadow-card transition-colors",
+        onClick && "cursor-pointer hover:border-emerald-300 dark:hover:border-emerald-800"
+      )}
+    >
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="tnum mt-1.5 text-2xl font-bold tracking-tight text-foreground">{value}</p>
+        {subtext && <p className="mt-1 text-[11px] text-muted-foreground">{subtext}</p>}
+      </div>
+      {Icon && (
+        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-md", iconTone)}>
+          <Icon className="h-4 w-4" />
+        </span>
+      )}
+    </Tag>
+  );
 }
 
 /* ------------------------------ Empty state ----------------------------- */
@@ -166,11 +241,11 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-2 py-10 text-center">
-      <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#f0ece4] text-[#5c6470] dark:bg-[#232b36] dark:text-[#94a3b8]">
+      <span className="flex h-10 w-10 items-center justify-center rounded-md bg-muted text-muted-foreground">
         <Icon className="h-5 w-5" />
       </span>
-      <p className="text-xs font-semibold text-[#1c2024] dark:text-white">{title}</p>
-      {children ? <div className="text-xs text-[#5c6470] dark:text-[#94a3b8]">{children}</div> : null}
+      <p className="text-xs font-semibold text-foreground">{title}</p>
+      {children ? <div className="max-w-sm text-xs text-muted-foreground">{children}</div> : null}
     </div>
   );
 }

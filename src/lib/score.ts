@@ -33,40 +33,122 @@ export function clampScores(input: Partial<Record<ScoreCapKey, number>>): ScoreB
 }
 
 /**
- * Deterministic auto-score suggestion derived from scraped metrics — shown to
- * coordinators as a starting point; they can override every field.
+ * 10th Percentage (Allotted: 2.5 Marks)
+ * 96 to 100% - 2.5 Marks | 91 to 95% - 2 Marks | 86 to 90% - 1.5 Marks | 75 to 85% - 1 Mark | Below 75% - 0.5 Mark
+ */
+export function calculateTenthScore(tenth: number): number {
+  if (tenth >= 96) return 2.5;
+  if (tenth >= 91) return 2.0;
+  if (tenth >= 86) return 1.5;
+  if (tenth >= 75) return 1.0;
+  return 0.5;
+}
+
+/**
+ * 12th Percentage (Allotted: 2.5 Marks)
+ * 96 to 100% - 2.5 Marks | 91 to 95% - 2 Marks | 86 to 90% - 1.5 Marks | 75 to 85% - 1 Mark | Below 75% - 0.5 Mark
+ */
+export function calculateTwelfthScore(twelfth: number): number {
+  if (twelfth >= 96) return 2.5;
+  if (twelfth >= 91) return 2.0;
+  if (twelfth >= 86) return 1.5;
+  if (twelfth >= 75) return 1.0;
+  return 0.5;
+}
+
+/**
+ * CGPA (Allotted: 5 Marks)
+ * > 9.5 CGPA – 5 Marks | 9.1 to 9.5 CGPA - 4 Marks | 8.6 to 9.0 CGPA - 3 Marks | 7.5 to 8.5 CGPA - 2 Marks | Below 7.5% CGPA - 1 Mark
+ */
+export function calculateCgpaScore(cgpa: number): number {
+  if (cgpa > 9.5) return 5.0;
+  if (cgpa >= 9.1) return 4.0;
+  if (cgpa >= 8.6) return 3.0;
+  if (cgpa >= 7.5) return 2.0;
+  return 1.0;
+}
+
+/** Total Academic Score (Max: 10.0 Marks) */
+export function suggestAcademicScore(tenth: number, twelfth: number, cgpa: number): number {
+  const t = calculateTenthScore(tenth);
+  const w = calculateTwelfthScore(twelfth);
+  const c = calculateCgpaScore(cgpa);
+  return clamp(t + w + c, SCORE_CAPS.academic);
+}
+
+/**
+ * GitHub Profile (Allotted: 15 Marks = 5 + 2 + 3 + 5)
+ *  - Number of Contributions / Repositories in last 1 Year (5 Marks):
+ *      > 20: 5 | 16 to 20: 4 | 11 to 15: 3 | 6 to 10: 2 | 1 to 5: 1 | 0: 0
+ *  - Monthly Frequency (2 Marks):
+ *      2 per Month: 2 | 1 per Month: 1 | 0: 0
+ *  - Projects Done for Community (Max 2 Projects, 3 Marks):
+ *      Each Project: 2 Marks (capped at 3)
+ *  - Collaborations (Max 3, 5 Marks):
+ *      Each collaboration: 2 Marks (capped at 5)
  */
 export function suggestGithubScore(g?: GithubScrapedData | null): number {
   if (!g) return 0;
   let s = 0;
-  // Repos (max 4): >=20 repos → 4, >=10 → 3, >=5 → 2, >=1 → 1
-  s += g.publicRepos >= 20 ? 4 : g.publicRepos >= 10 ? 3 : g.publicRepos >= 5 ? 2 : g.publicRepos >= 1 ? 1 : 0;
-  // Contributions (max 4): >=500 → 4, >=250 → 3, >=100 → 2, >=25 → 1
-  s += g.contributionsLastYear >= 500 ? 4 : g.contributionsLastYear >= 250 ? 3 : g.contributionsLastYear >= 100 ? 2 : g.contributionsLastYear >= 25 ? 1 : 0;
-  // Stars (max 4): >=50 → 4, >=15 → 3, >=5 → 2, >=1 → 1
-  s += g.totalStars >= 50 ? 4 : g.totalStars >= 15 ? 3 : g.totalStars >= 5 ? 2 : g.totalStars >= 1 ? 1 : 0;
-  // Language breadth (max 3): >=6 → 3, >=4 → 2, >=2 → 1
-  s += g.languages.length >= 6 ? 3 : g.languages.length >= 4 ? 2 : g.languages.length >= 2 ? 1 : 0;
+
+  // 1. Repositories / Contributions volume (Max 5)
+  const reposCount = g.publicRepos;
+  if (reposCount > 20 || g.contributionsLastYear >= 200) s += 5;
+  else if (reposCount >= 16 || g.contributionsLastYear >= 150) s += 4;
+  else if (reposCount >= 11 || g.contributionsLastYear >= 100) s += 3;
+  else if (reposCount >= 6 || g.contributionsLastYear >= 50) s += 2;
+  else if (reposCount >= 1 || g.contributionsLastYear >= 10) s += 1;
+
+  // 2. Frequency of Contributions on Monthly Basis (Max 2)
+  // Average >= 2 per month (~24/year) -> 2 marks; >= 1 per month (~12/year) -> 1 mark
+  if (g.contributionsLastYear >= 24) s += 2;
+  else if (g.contributionsLastYear >= 12) s += 1;
+
+  // 3. Projects for community (Max 3)
+  // Non-forked repos with descriptions or stars
+  const originalProjects = g.topRepos.filter((r) => !r.isFork).length;
+  if (originalProjects >= 2) s += 3;
+  else if (originalProjects === 1) s += 2;
+
+  // 4. Collaborations (Max 5)
+  // Derived from forks, multi-language breadth, and starred repos
+  const collabs = (g.totalForks > 0 ? 1 : 0) + (g.languages.length >= 3 ? 1 : 0) + (g.totalStars >= 5 ? 1 : 0);
+  if (collabs >= 3) s += 5;
+  else if (collabs === 2) s += 4;
+  else if (collabs === 1) s += 2;
+
   return clamp(s, SCORE_CAPS.github);
 }
 
+/**
+ * Coding Practice Platform (Allotted: 10 Marks = 5 + 5)
+ *  - Badges / Recognitions Earned (5 Marks):
+ *      >= 25: 5 | 20: 4 | 15: 3 | 10: 2 | 5: 1 | < 5: 0
+ *  - Medium and Difficult Questions Solved (5 Marks):
+ *      > 200: 5 | 150 to 200: 4 | 100 to 150: 3 | 50 to 100: 2 | 25 to 50: 1 | < 25: 0
+ */
 export function suggestCodingScore(l?: LeetcodeScrapedData | null): number {
   if (!l) return 0;
   let s = 0;
-  // Total solved (max 4): >=500 → 4, >=300 → 3, >=150 → 2, >=50 → 1
-  s += l.solvedTotal >= 500 ? 4 : l.solvedTotal >= 300 ? 3 : l.solvedTotal >= 150 ? 2 : l.solvedTotal >= 50 ? 1 : 0;
-  // Difficulty mix (max 3): hard problems show depth
-  s += l.solvedHard >= 50 ? 3 : l.solvedHard >= 20 ? 2 : l.solvedHard >= 5 ? 1 : 0;
-  // Contest rating (max 3): >=2000 → 3, >=1800 → 2, >=1600 → 1
-  s += (l.contestRating ?? 0) >= 2000 ? 3 : (l.contestRating ?? 0) >= 1800 ? 2 : (l.contestRating ?? 0) >= 1600 ? 1 : 0;
-  return clamp(s, SCORE_CAPS.coding);
-}
 
-export function suggestAcademicScore(tenth: number, twelfth: number, cgpa: number): number {
-  const tenthP = (Math.max(0, Math.min(100, tenth)) / 100) * 10;
-  const twelfthP = (Math.max(0, Math.min(100, twelfth)) / 100) * 10;
-  const cgpaP = (Math.max(0, Math.min(10, cgpa)) / 10) * 20;
-  return clamp(tenthP + twelfthP + cgpaP, SCORE_CAPS.academic);
+  // 1. Medium and Difficult Questions Solved (Max 5)
+  const medAndHard = (l.solvedMedium ?? 0) + (l.solvedHard ?? 0);
+  if (medAndHard > 200) s += 5;
+  else if (medAndHard >= 150) s += 4;
+  else if (medAndHard >= 100) s += 3;
+  else if (medAndHard >= 50) s += 2;
+  else if (medAndHard >= 25) s += 1;
+
+  // 2. Badges / Contest recognitions (Max 5)
+  // Derived from contest rating & milestone brackets
+  const rating = l.contestRating ?? 0;
+  if (rating >= 2100 || l.solvedTotal >= 400) s += 5;
+  else if (rating >= 1900 || l.solvedTotal >= 300) s += 4;
+  else if (rating >= 1700 || l.solvedTotal >= 200) s += 3;
+  else if (rating >= 1500 || l.solvedTotal >= 100) s += 2;
+  else if (rating > 0 || l.solvedTotal >= 30) s += 1;
+
+  return clamp(s, SCORE_CAPS.coding);
 }
 
 /**

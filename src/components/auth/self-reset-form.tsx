@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { Button, Input, Label } from "@/components/ui";
 
-/**
- * Instant self-reset: the student proves identity with the exact marks on
- * their submission and chooses their own new password. Nothing is sent to
- * the coordinator (unless they fail, in which case the fallback applies).
- */
 export function SelfResetForm() {
   const router = useRouter();
-  const [form, setForm] = useState({ email: "", registerNumber: "", tenthPercent: "", twelfthPercent: "", cgpa: "", newPassword: "", confirm: "" });
+  const [form, setForm] = useState({
+    email: "",
+    registerNumber: "",
+    tenthPercent: "",
+    twelfthPercent: "",
+    cgpa: "",
+    newPassword: "",
+    confirm: "",
+  });
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -64,12 +67,12 @@ export function SelfResetForm() {
   if (done) {
     return (
       <div className="space-y-4 py-4 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
-          <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+          <CheckCircle2 className="h-5 w-5" />
         </div>
-        <p className="text-lg font-semibold">Password updated</p>
-        <p className="text-sm text-muted-foreground">
-          Taking you to sign in… use your email and the new password.
+        <p className="text-sm font-semibold text-foreground">Password updated</p>
+        <p className="text-xs text-muted-foreground">
+          Redirecting you to sign in with your new password…
         </p>
         <Button className="w-full" onClick={() => router.push("/login")}>
           Go to sign in
@@ -81,44 +84,120 @@ export function SelfResetForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3.5" noValidate>
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
+        <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
+
       <div className="space-y-1.5">
-        <Label htmlFor="sr-email">Registered email</Label>
-        <Input id="sr-email" type="email" autoComplete="email" placeholder="you@srmist.edu.in" value={form.email} onChange={set("email")} required />
+        <Label htmlFor="sr-email">Registered Email *</Label>
+        <Input
+          id="sr-email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@srmist.edu.in"
+          value={form.email}
+          onChange={set("email")}
+          required
+        />
       </div>
+
       <div className="space-y-1.5">
-        <Label htmlFor="sr-reg">Register number</Label>
-        <Input id="sr-reg" placeholder="RA…" value={form.registerNumber} onChange={set("registerNumber")} required />
+        <Label htmlFor="sr-reg">Register Number *</Label>
+        <Input
+          id="sr-reg"
+          placeholder="RA2211003010001"
+          className="font-mono uppercase"
+          value={form.registerNumber}
+          onChange={set("registerNumber")}
+          required
+        />
       </div>
+
       <div className="grid grid-cols-3 gap-2">
         <div className="space-y-1.5">
-          <Label htmlFor="sr-tenth" className="text-xs">10th %</Label>
-          <Input id="sr-tenth" type="number" step="0.01" min={0} max={100} placeholder="92.4" value={form.tenthPercent} onChange={set("tenthPercent")} required />
+          <Label htmlFor="sr-tenth">10th % *</Label>
+          <Input
+            id="sr-tenth"
+            type="number"
+            step="0.01"
+            min={0}
+            max={100}
+            placeholder="92.4"
+            value={form.tenthPercent}
+            onChange={set("tenthPercent")}
+            required
+          />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="sr-twelfth" className="text-xs">12th %</Label>
-          <Input id="sr-twelfth" type="number" step="0.01" min={0} max={100} placeholder="94.8" value={form.twelfthPercent} onChange={set("twelfthPercent")} required />
+          <Label htmlFor="sr-twelfth">12th % *</Label>
+          <Input
+            id="sr-twelfth"
+            type="number"
+            step="0.01"
+            min={0}
+            max={100}
+            placeholder="94.8"
+            value={form.twelfthPercent}
+            onChange={set("twelfthPercent")}
+            required
+          />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="sr-cgpa" className="text-xs">CGPA</Label>
-          <Input id="sr-cgpa" type="number" step="0.01" min={0} max={10} placeholder="9.12" value={form.cgpa} onChange={set("cgpa")} required />
+          <Label htmlFor="sr-cgpa">CGPA *</Label>
+          <Input
+            id="sr-cgpa"
+            type="number"
+            step="0.01"
+            min={0}
+            max={10}
+            placeholder="9.12"
+            value={form.cgpa}
+            onChange={set("cgpa")}
+            required
+          />
         </div>
       </div>
+
       <div className="space-y-1.5">
-        <Label htmlFor="sr-new">New password</Label>
-        <Input id="sr-new" type="password" autoComplete="new-password" placeholder="Min 8 characters" value={form.newPassword} onChange={set("newPassword")} required />
+        <Label htmlFor="sr-new">New Password *</Label>
+        <Input
+          id="sr-new"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Minimum 8 characters"
+          value={form.newPassword}
+          onChange={set("newPassword")}
+          required
+        />
       </div>
+
       <div className="space-y-1.5">
-        <Label htmlFor="sr-confirm">Confirm new password</Label>
-        <Input id="sr-confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} required />
-        {fieldErrors.confirm && <p className="text-xs text-destructive">{fieldErrors.confirm}</p>}
+        <Label htmlFor="sr-confirm">Confirm New Password *</Label>
+        <Input
+          id="sr-confirm"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Re-enter new password"
+          value={form.confirm}
+          onChange={set("confirm")}
+          required
+        />
+        {fieldErrors.confirm && (
+          <p className="text-[11px] font-medium text-red-600 dark:text-red-400">
+            {fieldErrors.confirm}
+          </p>
+        )}
       </div>
+
       <Button type="submit" className="w-full" disabled={busy}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-        Verify &amp; set new password
+        {busy ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <ShieldCheck className="h-3.5 w-3.5" />
+        )}
+        <span>Verify &amp; Reset Password</span>
       </Button>
     </form>
   );

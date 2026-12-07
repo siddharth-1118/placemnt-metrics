@@ -1,17 +1,27 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
-  Loader2,
-  UserRound,
   Eye,
   EyeOff,
-  ArrowRight,
+  Loader2,
+  UserRound,
 } from "lucide-react";
-import { Button, Input, Label, Badge } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+} from "@/components/ui";
 import type { StudentDto } from "@/lib/types";
 
 type FieldErrors = Record<string, string>;
@@ -63,6 +73,28 @@ export function SubmitForm() {
         }
       })
       .catch(() => undefined);
+
+    // Pre-populate existing submission when signed in
+    fetch("/api/me/submission")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => {
+        if (b?.student) {
+          const s = b.student as StudentDto;
+          setForm((f) => ({
+            ...f,
+            registerNumber: s.registerNumber || f.registerNumber,
+            fullName: s.fullName || f.fullName,
+            email: s.email || f.email,
+            facultyAdvisor: s.facultyAdvisor ?? "",
+            tenthPercent: s.tenthPercent > 0 ? String(s.tenthPercent) : "",
+            twelfthPercent: s.twelfthPercent > 0 ? String(s.twelfthPercent) : "",
+            cgpa: s.cgpa > 0 ? String(s.cgpa) : "",
+            githubUrl: s.githubUrl ?? "",
+            leetcodeUrl: s.leetcodeUrl ?? "",
+          }));
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
   function set(field: keyof typeof form) {
@@ -72,14 +104,13 @@ export function SubmitForm() {
     };
   }
 
-  // Live estimated academic marks calculation according to official SRM rubric (out of 10.0)
   const estAcademicScore = useMemo(() => {
     const tenth = Number(form.tenthPercent);
     const twelfth = Number(form.twelfthPercent);
     const cgpa = Number(form.cgpa);
 
     let score = 0;
-    if (!isNaN(tenth) && tenth >= 0 && tenth <= 100) {
+    if (form.tenthPercent !== "" && !isNaN(tenth) && tenth >= 0 && tenth <= 100) {
       if (tenth >= 96) score += 2.5;
       else if (tenth >= 91) score += 2.0;
       else if (tenth >= 86) score += 1.5;
@@ -87,7 +118,7 @@ export function SubmitForm() {
       else score += 0.5;
     }
 
-    if (!isNaN(twelfth) && twelfth >= 0 && twelfth <= 100) {
+    if (form.twelfthPercent !== "" && !isNaN(twelfth) && twelfth >= 0 && twelfth <= 100) {
       if (twelfth >= 96) score += 2.5;
       else if (twelfth >= 91) score += 2.0;
       else if (twelfth >= 86) score += 1.5;
@@ -95,7 +126,7 @@ export function SubmitForm() {
       else score += 0.5;
     }
 
-    if (!isNaN(cgpa) && cgpa >= 0 && cgpa <= 10) {
+    if (form.cgpa !== "" && !isNaN(cgpa) && cgpa >= 0 && cgpa <= 10) {
       if (cgpa > 9.5) score += 5.0;
       else if (cgpa >= 9.1) score += 4.0;
       else if (cgpa >= 8.6) score += 3.0;
@@ -140,7 +171,7 @@ export function SubmitForm() {
     e.preventDefault();
     setTopError(null);
     if (!validate()) {
-      setTopError("Please fix the highlighted fields below.");
+      setTopError("Please review and fix the highlighted fields below.");
       return;
     }
 
@@ -165,6 +196,7 @@ export function SubmitForm() {
 
       const body = await res.json();
       if (!res.ok) {
+        if (body?.fieldErrors) setErrors(body.fieldErrors);
         setTopError(body?.error ?? "Registration submission failed.");
         return;
       }
@@ -177,78 +209,82 @@ export function SubmitForm() {
     }
   }
 
-  // Success view
   if (result) {
     return (
-      <div className="rounded-md border border-[#b8ddc4] bg-white p-6 text-center shadow-sm dark:border-[#215736] dark:bg-[#1b222c] sm:p-8">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eaf4ed] text-[#165b33] dark:bg-[#133822] dark:text-[#78d69f]">
-          <CheckCircle2 className="h-6 w-6" />
-        </div>
-        <h2 className="mt-3 text-lg font-bold text-[#1c2024] dark:text-white">
-          Registration Successful
-        </h2>
-        <p className="mt-1 text-xs text-[#5c6470] dark:text-[#94a3b8]">
-          Your student profile has been submitted and your placement matrix score has been initialized.
-        </p>
+      <Card>
+        <CardContent className="space-y-5 p-6 text-center sm:p-8">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <CheckCircle2 className="h-6 w-6" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Profile Submitted Successfully
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Your academic marks and coding profiles have been saved and scored.
+            </p>
+          </div>
 
-        <div className="mt-5 w-full rounded border border-[#e2ded5] bg-[#faf8f5] p-3.5 text-left text-xs dark:border-[#262f3c] dark:bg-[#161c24]">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-muted/30 p-4 text-left text-xs sm:grid-cols-4">
             <div>
-              <span className="text-[#5c6470] dark:text-[#94a3b8]">Register Number</span>
-              <p className="font-mono font-bold text-[#1c2024] dark:text-white">{result.student.registerNumber}</p>
+              <span className="text-muted-foreground">Register Number</span>
+              <p className="mt-0.5 font-mono font-semibold text-foreground">
+                {result.student.registerNumber}
+              </p>
             </div>
             <div>
-              <span className="text-[#5c6470] dark:text-[#94a3b8]">Degree CGPA</span>
-              <p className="font-bold text-[#1c2024] dark:text-white">{result.student.cgpa.toFixed(2)} / 10</p>
+              <span className="text-muted-foreground">Degree CGPA</span>
+              <p className="tnum mt-0.5 font-semibold text-foreground">
+                {result.student.cgpa.toFixed(2)} / 10
+              </p>
             </div>
             <div>
-              <span className="text-[#5c6470] dark:text-[#94a3b8]">Academic Score</span>
-              <p className="font-bold text-[#165b33] dark:text-[#78d69f]">
+              <span className="text-muted-foreground">Academic Score</span>
+              <p className="tnum mt-0.5 font-semibold text-emerald-700 dark:text-emerald-400">
                 {result.student.scores.academic.toFixed(1)} / 10.0 M
               </p>
             </div>
             <div>
-              <span className="text-[#5c6470] dark:text-[#94a3b8]">Status</span>
-              <p className="font-bold text-[#92540d] dark:text-[#f3b55c]">{result.student.status}</p>
+              <span className="text-muted-foreground">Status</span>
+              <p className="mt-0.5 font-semibold text-amber-700 dark:text-amber-400">
+                {result.student.status}
+              </p>
             </div>
           </div>
-        </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-          <Link href="/my-submission">
-            <Button className="h-8 gap-1.5 bg-[#165b33] text-xs font-semibold text-white hover:bg-[#124929]">
-              <span>Go to Student Dashboard</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <Link href="/my-submission">
+              <Button className="gap-1.5">
+                <span>Open Student Dashboard</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setResult(null);
+              }}
+            >
+              Edit Details
             </Button>
-          </Link>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setResult(null);
-              setForm(initialForm);
-            }}
-            className="h-8 text-xs"
-          >
-            Register Another Student
-          </Button>
-        </div>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 text-left" noValidate>
+    <form onSubmit={onSubmit} className="space-y-5 text-left" noValidate>
       {topError && (
-        <div className="flex items-center gap-2 rounded border border-[#f8c4c4] bg-[#fdeded] p-3 text-xs text-[#a82424] dark:border-[#5e2626] dark:bg-[#3d1818] dark:text-[#f38d8d]">
+        <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{topError}</span>
         </div>
       )}
 
       {sessionInfo && (
-        <div className="flex items-center gap-2 rounded border border-[#e2ded5] bg-[#faf8f5] p-2.5 text-xs text-[#1c2024] dark:border-[#262f3c] dark:bg-[#161c24] dark:text-[#f0ede6]">
-          <UserRound className="h-4 w-4 shrink-0 text-[#165b33] dark:text-[#78d69f]" />
+        <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 p-3 text-xs text-foreground">
+          <UserRound className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
           <span>
             Signed in as <strong>{sessionInfo.fullName}</strong> ({sessionInfo.email}).
           </span>
@@ -256,30 +292,28 @@ export function SubmitForm() {
       )}
 
       {/* 1. Student Identity */}
-      <div className="rounded-md border border-[#e2ded5] bg-white p-4 dark:border-[#262f3c] dark:bg-[#1b222c]">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c2024] dark:text-white">
-          1. Student Identity
-        </h2>
-        <p className="mt-0.5 text-[11px] text-[#5c6470] dark:text-[#94a3b8]">
-          Academic identity records as enrolled with the university.
-        </p>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <Card>
+        <CardHeader className="border-b border-border">
+          <CardTitle>1. Student Identity</CardTitle>
+          <CardDescription>
+            Official university enrollment details. Fields marked with * are required.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 pt-5 sm:grid-cols-2">
           <Field label="Register Number *" error={errors.registerNumber}>
             <Input
-              placeholder="e.g. RA2211003010001"
+              placeholder="RA2211003010001"
               value={form.registerNumber}
               onChange={set("registerNumber")}
-              className="font-mono uppercase text-xs h-8"
+              className="font-mono uppercase"
             />
           </Field>
 
           <Field label="Full Name *" error={errors.fullName}>
             <Input
-              placeholder="e.g. Arjun Kumar"
+              placeholder="Arjun Kumar"
               value={form.fullName}
               onChange={set("fullName")}
-              className="text-xs h-8"
             />
           </Field>
 
@@ -290,197 +324,195 @@ export function SubmitForm() {
               value={form.email}
               onChange={set("email")}
               readOnly={!!sessionInfo}
-              className={`text-xs h-8 ${sessionInfo ? "opacity-75 cursor-not-allowed" : ""}`}
+              className={sessionInfo ? "cursor-not-allowed opacity-75" : ""}
             />
           </Field>
 
-          <Field label="Faculty Advisor (Optional)" error={errors.facultyAdvisor}>
+          <Field label="Faculty Advisor" error={errors.facultyAdvisor} hint="Optional">
             <Input
-              placeholder="e.g. Dr. Priya Sharma"
+              placeholder="Dr. Priya Sharma"
               value={form.facultyAdvisor}
               onChange={set("facultyAdvisor")}
-              className="text-xs h-8"
             />
           </Field>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* 2. Academic Scores */}
-      <div className="rounded-md border border-[#e2ded5] bg-white p-4 dark:border-[#262f3c] dark:bg-[#1b222c]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2ded5] pb-2.5 dark:border-[#262f3c]">
+      {/* 2. Academic Records */}
+      <Card>
+        <CardHeader className="flex flex-col justify-between gap-2 border-b border-border sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c2024] dark:text-white">
-              2. Academic Records
-            </h2>
-            <p className="mt-0.5 text-[11px] text-[#5c6470] dark:text-[#94a3b8]">
-              Evaluated strictly on the 10-mark official placement academic standard.
-            </p>
+            <CardTitle>2. Academic Records</CardTitle>
+            <CardDescription>
+              Evaluated against the 10-mark academic component of the rubric.
+            </CardDescription>
           </div>
-          <span className="rounded border border-[#b8ddc4] bg-[#eaf4ed] px-2 py-0.5 text-xs font-semibold text-[#165b33] dark:border-[#215736] dark:bg-[#133822] dark:text-[#78d69f]">
-            Estimated Academic Score: {estAcademicScore} / 10.0 M
-          </span>
-        </div>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <Badge variant="success" className="tnum w-fit">
+            Estimated Score: {estAcademicScore.toFixed(1)} / 10.0 M
+          </Badge>
+        </CardHeader>
+        <CardContent className="grid gap-4 pt-5 sm:grid-cols-3">
           <Field
             label="10th Percentage (%) *"
             error={errors.tenthPercent}
-            hint="96–100: 2.5 | 91–95: 2.0 | 86–90: 1.5 | 75–85: 1.0"
+            hint="≥96: 2.5 · 91–95: 2.0 · 86–90: 1.5"
           >
             <Input
               type="number"
               step="0.01"
               min={0}
               max={100}
-              placeholder="e.g. 95.0"
+              placeholder="95.0"
               value={form.tenthPercent}
               onChange={set("tenthPercent")}
-              className="text-xs h-8"
             />
           </Field>
 
           <Field
             label="12th Percentage (%) *"
             error={errors.twelfthPercent}
-            hint="96–100: 2.5 | 91–95: 2.0 | 86–90: 1.5 | 75–85: 1.0"
+            hint="≥96: 2.5 · 91–95: 2.0 · 86–90: 1.5"
           >
             <Input
               type="number"
               step="0.01"
               min={0}
               max={100}
-              placeholder="e.g. 94.0"
+              placeholder="94.0"
               value={form.twelfthPercent}
               onChange={set("twelfthPercent")}
-              className="text-xs h-8"
             />
           </Field>
 
           <Field
             label="Current CGPA *"
             error={errors.cgpa}
-            hint=">9.5: 5.0 | 9.1–9.5: 4.0 | 8.6–9.0: 3.0 | 7.5–8.5: 2.0"
+            hint=">9.5: 5.0 · 9.1–9.5: 4.0 · 8.6–9.0: 3.0"
           >
             <Input
               type="number"
               step="0.01"
               min={0}
               max={10}
-              placeholder="e.g. 9.20"
+              placeholder="9.20"
               value={form.cgpa}
               onChange={set("cgpa")}
-              className="text-xs h-8"
             />
           </Field>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* 3. Coding Profiles */}
-      <div className="rounded-md border border-[#e2ded5] bg-white p-4 dark:border-[#262f3c] dark:bg-[#1b222c]">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c2024] dark:text-white">
-          3. Coding Footprint (Optional)
-        </h2>
-        <p className="mt-0.5 text-[11px] text-[#5c6470] dark:text-[#94a3b8]">
-          Public handles will be audited for repository commits and problem solving.
-        </p>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <Card>
+        <CardHeader className="border-b border-border">
+          <CardTitle>3. Coding Profiles (Optional)</CardTitle>
+          <CardDescription>
+            Public GitHub and LeetCode profiles are automatically fetched for coding metrics.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 pt-5 sm:grid-cols-2">
           <Field
             label="GitHub Profile URL"
             error={errors.githubUrl}
-            hint="e.g. https://github.com/username"
+            hint="https://github.com/username"
           >
             <Input
               placeholder="https://github.com/your-username"
               value={form.githubUrl}
               onChange={set("githubUrl")}
-              className="font-mono text-xs h-8"
+              className="font-mono"
             />
           </Field>
 
           <Field
             label="LeetCode Profile URL"
             error={errors.leetcodeUrl}
-            hint="e.g. https://leetcode.com/u/username"
+            hint="https://leetcode.com/u/username"
           >
             <Input
               placeholder="https://leetcode.com/u/your-username"
               value={form.leetcodeUrl}
               onChange={set("leetcodeUrl")}
-              className="font-mono text-xs h-8"
+              className="font-mono"
             />
           </Field>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* 4. Password */}
-      <div className="rounded-md border border-[#e2ded5] bg-white p-4 dark:border-[#262f3c] dark:bg-[#1b222c]">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c2024] dark:text-white">
-          4. Portal Security &amp; Password
-        </h2>
-        <p className="mt-0.5 text-[11px] text-[#5c6470] dark:text-[#94a3b8]">
-          Create a password to access your dashboard and upload certificates.
-        </p>
+      {/* 4. Portal Password (only when not signed in) */}
+      {!sessionInfo && (
+        <Card>
+          <CardHeader className="border-b border-border">
+            <CardTitle>4. Account Password</CardTitle>
+            <CardDescription>
+              Set a password so you can sign in later to upload marksheets and certificates.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 pt-5 sm:grid-cols-2">
+            <Field label="Password" error={errors.password} hint="At least 8 characters">
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Minimum 8 characters"
+                  value={form.password}
+                  onChange={set("password")}
+                  className="pr-9"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            </Field>
 
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="Password" error={errors.password} hint="At least 8 characters">
-            <div className="relative">
+            <Field
+              label="Confirm Password"
+              error={errors.confirmPassword}
+              hint="Re-enter your password"
+            >
               <Input
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="••••••••"
-                value={form.password}
-                onChange={set("password")}
-                className="pr-9 text-xs h-8"
+                placeholder="Re-enter password"
+                value={form.confirmPassword}
+                onChange={set("confirmPassword")}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#88909c] hover:text-[#1c2024]"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+            </Field>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Submit */}
+      <Card>
+        <CardContent className="space-y-3 pt-5">
+          <Button type="submit" disabled={submitting} className="w-full h-10">
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Submitting &amp; Calculating Score…</span>
+              </>
+            ) : (
+              <span>{sessionInfo ? "Save Profile Changes" : "Submit Profile & Calculate Score"}</span>
+            )}
+          </Button>
+          {!sessionInfo && (
+            <p className="text-center text-xs text-muted-foreground">
+              Already registered?{" "}
+              <Link
+                href="/login"
+                className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
               >
-                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </Field>
-
-          <Field label="Confirm Password" error={errors.confirmPassword} hint="Re-enter your password">
-            <Input
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="••••••••"
-              value={form.confirmPassword}
-              onChange={set("confirmPassword")}
-              className="text-xs h-8"
-            />
-          </Field>
-        </div>
-      </div>
-
-      {/* Submit Button & Login Link */}
-      <div className="space-y-3 rounded-md border border-[#e2ded5] bg-white p-4 dark:border-[#262f3c] dark:bg-[#1b222c]">
-        <Button
-          type="submit"
-          disabled={submitting}
-          className="w-full bg-[#165b33] text-white hover:bg-[#124929] h-9 text-xs font-semibold shadow-sm"
-        >
-          {submitting ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>Submitting &amp; Calculating Matrix Score…</span>
-            </>
-          ) : (
-            <span>Submit Profile &amp; Calculate Placement Score</span>
+                Sign in
+              </Link>
+            </p>
           )}
-        </Button>
-
-        <div className="text-center text-xs text-[#5c6470] dark:text-[#94a3b8]">
-          Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-[#165b33] hover:underline dark:text-[#78d69f]">
-            Login
-          </Link>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </form>
   );
 }
@@ -497,13 +529,13 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1">
-      <Label className="text-xs font-semibold text-[#1c2024] dark:text-[#f0ede6]">{label}</Label>
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
       {children}
       {error ? (
-        <p className="text-[11px] font-medium text-[#a82424] dark:text-[#f38d8d]">{error}</p>
+        <p className="text-[11px] font-medium text-red-600 dark:text-red-400">{error}</p>
       ) : hint ? (
-        <p className="text-[10px] text-[#5c6470] dark:text-[#94a3b8]">{hint}</p>
+        <p className="text-[11px] text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   );

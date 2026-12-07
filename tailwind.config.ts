@@ -38,25 +38,12 @@ const config: Config = {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 8px)",
-        xl: "calc(var(--radius) + 6px)",
-        "2xl": "calc(var(--radius) + 10px)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        card: "inset 0 1px 0 hsl(0 0% 100% / 0.1), 0 12px 40px -8px hsl(250 60% 4% / 0.6)",
-        "card-hover":
-          "inset 0 1px 0 hsl(0 0% 100% / 0.14), 0 24px 56px -12px hsl(265 90% 30% / 0.55)",
-        strong: "0 32px 80px -20px hsl(255 70% 3% / 0.8)",
-      },
-      keyframes: {
-        rise: {
-          "0%": { opacity: "0", transform: "translateY(10px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-      },
-      animation: {
-        rise: "rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
+        card: "0 1px 2px 0 rgb(0 0 0 / 0.04)",
+        "card-hover": "0 4px 12px -2px rgb(0 0 0 / 0.06)",
       },
     },
   },

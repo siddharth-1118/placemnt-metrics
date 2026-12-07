@@ -1,9 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Loader2, Trash2, Upload, CheckCircle2, Clock, XCircle, FileCheck } from "lucide-react";
-import { Badge, Button, Card, CardContent, Input, Label } from "@/components/ui";
-import { DOC_CATEGORIES, UPLOAD_MAX_BYTES } from "@/lib/categories";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Loader2,
+  Trash2,
+  Upload,
+  XCircle,
+} from "lucide-react";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label } from "@/components/ui";
+import { DOC_CATEGORIES, UPLOAD_MAX_BYTES, type CategoryDef } from "@/lib/categories";
 import type { DocumentDto } from "@/lib/types";
 
 function fmtSize(bytes: number): string {
@@ -15,19 +24,22 @@ function fmtSize(bytes: number): string {
 function statusBadge(status: DocumentDto["status"]) {
   if (status === "VERIFIED")
     return (
-      <Badge variant="success" className="gap-1">
-        <CheckCircle2 className="h-3 w-3" /> Verified
+      <Badge variant="success">
+        <CheckCircle2 className="h-3 w-3" />
+        <span>Verified</span>
       </Badge>
     );
   if (status === "REJECTED")
     return (
-      <Badge variant="destructive" className="gap-1">
-        <XCircle className="h-3 w-3" /> Rejected
+      <Badge variant="destructive">
+        <XCircle className="h-3 w-3" />
+        <span>Rejected</span>
       </Badge>
     );
   return (
-    <Badge variant="warning" className="gap-1">
-      <Clock className="h-3 w-3" /> Pending
+    <Badge variant="warning">
+      <Clock className="h-3 w-3" />
+      <span>Pending</span>
     </Badge>
   );
 }
@@ -42,7 +54,6 @@ export function DocumentUploader({
   onChanged?: () => void;
 }) {
   const [docs, setDocs] = useState<DocumentDto[]>(initialDocs ?? []);
-  const [loaded, setLoaded] = useState(true);
   const [uploading, setUploading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
@@ -57,8 +68,6 @@ export function DocumentUploader({
       }
     } catch {
       /* transient */
-    } finally {
-      setLoaded(true);
     }
   }
 
@@ -66,11 +75,11 @@ export function DocumentUploader({
     const input = inputRefs.current[category];
     const file = input?.files?.[0];
     if (!file) {
-      setError("Please select a file to upload first");
+      setError("Please select a file before clicking Upload.");
       return;
     }
     if (file.size > UPLOAD_MAX_BYTES) {
-      setError(`"${file.name}" exceeds the maximum allowed size of 10 MB`);
+      setError(`"${file.name}" exceeds the 10 MB maximum file size.`);
       return;
     }
     setError(null);
@@ -116,113 +125,136 @@ export function DocumentUploader({
     byCategory.set(d.category, list);
   }
 
-  return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-sm font-bold text-[#1c2024] dark:text-white">
-          Document Proof Uploads
-        </h3>
-        <p className="mt-0.5 text-xs text-[#5c6470] dark:text-[#94a3b8]">
-          Upload marksheets, certificates, and internship proof for coordinator verification.
-        </p>
-      </div>
+  const requiredCats = DOC_CATEGORIES.filter((c) => c.required);
+  const optionalCats = DOC_CATEGORIES.filter((c) => !c.required);
 
+  function renderCategoryCard(cat: CategoryDef) {
+    const mine = byCategory.get(cat.key) ?? [];
+    return (
+      <Card key={cat.key}>
+        <CardContent className="space-y-3 pt-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs font-semibold text-foreground">{cat.label}</Label>
+                {cat.required && (
+                  <Badge variant="outline" className="text-[10px]">
+                    Required
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{cat.hint}</p>
+            </div>
+            <span className="tnum rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
+              {mine.length} uploaded
+            </span>
+          </div>
+
+          {mine.length > 0 && (
+            <ul className="space-y-1.5">
+              {mine.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/25 px-3 py-2 text-xs"
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                  <a
+                    href={d.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 flex-1 truncate font-medium text-foreground hover:underline"
+                    title={d.fileName}
+                  >
+                    {d.note || d.fileName}
+                  </a>
+                  <span className="tnum shrink-0 text-[11px] text-muted-foreground">
+                    {fmtSize(d.sizeBytes)}
+                  </span>
+                  {statusBadge(d.status)}
+                  {d.status !== "VERIFIED" && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-muted-foreground hover:text-red-600"
+                      aria-label="Remove"
+                      onClick={() => remove(d.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
+            <Input
+              ref={(el) => {
+                inputRefs.current[cat.key] = el;
+              }}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+              className="h-9 cursor-pointer text-xs file:mr-2.5 file:rounded file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground sm:max-w-[240px]"
+            />
+            <Input
+              placeholder="Caption (e.g. Sem 6 Consolidated)"
+              className="h-9 flex-1 text-xs"
+              value={note[cat.key] ?? ""}
+              onChange={(e) => setNote((n) => ({ ...n, [cat.key]: e.target.value }))}
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={uploading === cat.key}
+              onClick={() => upload(cat.key)}
+              className="h-9 shrink-0"
+            >
+              {uploading === cat.key ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              <span>Upload</span>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
       {error && (
-        <div className="rounded border border-[#f8c4c4] bg-[#fdeded] p-2.5 text-xs text-[#a82424] dark:border-[#5e2626] dark:bg-[#3d1818] dark:text-[#f38d8d]">
-          {error}
+        <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
+      {/* Mandatory Documents Section */}
       <div className="space-y-3">
-        {DOC_CATEGORIES.map((cat) => {
-          const mine = byCategory.get(cat.key) ?? [];
-          return (
-            <Card
-              key={cat.key}
-              className="rounded-md border border-[#e2ded5] bg-white p-3.5 dark:border-[#262f3c] dark:bg-[#1b222c]"
-            >
-              <CardContent className="space-y-3 p-0">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <Label className="text-xs font-bold text-[#1c2024] dark:text-white">{cat.label}</Label>
-                    <p className="mt-0.5 text-[11px] text-[#5c6470] dark:text-[#94a3b8]">{cat.hint}</p>
-                  </div>
-                  <span className="rounded border border-[#ded9ce] bg-[#faf8f5] px-2 py-0.5 font-mono text-[10px] text-[#5c6470] dark:border-[#323d4c] dark:bg-[#161c24] dark:text-[#94a3b8]">
-                    {mine.length} uploaded
-                  </span>
-                </div>
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            Mandatory Academic Marksheets
+          </h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Required for placement verification. Accepted formats: PDF, JPG, PNG, WEBP (max 10 MB).
+          </p>
+        </div>
+        <div className="space-y-3">{requiredCats.map(renderCategoryCard)}</div>
+      </div>
 
-                {mine.length > 0 && (
-                  <ul className="space-y-1.5">
-                    {mine.map((d) => (
-                      <li
-                        key={d.id}
-                        className="flex items-center gap-2 rounded border border-[#e2ded5] bg-[#faf8f5] p-2 text-xs dark:border-[#262f3c] dark:bg-[#161c24]"
-                      >
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-[#165b33] dark:text-[#78d69f]" />
-                        <a
-                          href={d.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="min-w-0 flex-1 truncate font-medium text-[#1c2024] hover:underline dark:text-white"
-                          title={d.fileName}
-                        >
-                          {d.note || d.fileName}
-                        </a>
-                        <span className="shrink-0 font-mono text-[10px] text-[#5c6470] dark:text-[#94a3b8]">
-                          {fmtSize(d.sizeBytes)}
-                        </span>
-                        {statusBadge(d.status)}
-                        {d.status !== "VERIFIED" && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 text-[#5c6470] hover:text-[#a82424]"
-                            aria-label="Remove"
-                            onClick={() => remove(d.id)}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <div className="flex flex-wrap items-center gap-2 border-t border-[#e2ded5] pt-2.5 dark:border-[#262f3c]">
-                  <Input
-                    ref={(el) => {
-                      inputRefs.current[cat.key] = el;
-                    }}
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-                    className="h-8 max-w-[200px] cursor-pointer text-xs file:mr-2 file:rounded file:border-0 file:bg-[#f0ece4] file:px-2 file:py-0.5 file:text-xs file:font-medium file:text-[#1c2024] dark:file:bg-[#232b36] dark:file:text-white"
-                  />
-                  <Input
-                    placeholder="Caption (e.g. Sem 4 Marksheet)"
-                    className="h-8 max-w-[170px] text-xs"
-                    value={note[cat.key] ?? ""}
-                    onChange={(e) => setNote((n) => ({ ...n, [cat.key]: e.target.value }))}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={uploading === cat.key}
-                    onClick={() => upload(cat.key)}
-                    className="h-8 gap-1 bg-[#165b33] px-3 text-xs font-medium text-white hover:bg-[#124929]"
-                  >
-                    {uploading === cat.key ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Upload className="h-3 w-3" />
-                    )}
-                    <span>Upload</span>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+      {/* Certifications & Achievements Section */}
+      <div className="space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            Certifications, Internships &amp; Achievements
+          </h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Upload supporting proofs to earn marks across internships, certifications, hackathons, and SHL.
+          </p>
+        </div>
+        <div className="space-y-3">{optionalCats.map(renderCategoryCard)}</div>
       </div>
     </div>
   );

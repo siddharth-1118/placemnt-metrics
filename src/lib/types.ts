@@ -3,17 +3,123 @@ export type ScrapeStatus = "PENDING" | "RUNNING" | "SUCCESS" | "FAILED";
 export type ScrapeMode = "live" | "mock";
 export type StudentStatus = "PENDING" | "VERIFIED";
 
-/** Score caps for the placement rubric (total 100). */
+/**
+ * Official SRM Institute of Science and Technology
+ * School of Computing 2022-2026 & 2023-2027 Batch Placement Metrics (Total: 100 Marks)
+ */
 export const SCORE_CAPS = {
-  academic: 40, // 10th %: 10 · 12th %: 10 · CGPA: 20
-  github: 15,
-  coding: 10,
-  projects: 10,
-  internship: 10,
-  extras: 15,
+  academic: 10, // 10th %: 2.5 · 12th %: 2.5 · CGPA: 5.0
+  github: 15,   // 1y Contribs/Repos: 5 · Frequency: 2 · Community: 3 · Collaborations: 5
+  coding: 10,   // LeetCode/Platforms Badges: 5 · Medium/Hard Solved: 5
+  projects: 18, // Projects Done: 5 · FSD: 5 · Inhouse Projects (UROP/SERI): 8
+  internship: 10, // DRDO/ISRO/IIT/NIT/Research: 5 · SRM Placement: 5 · F500: 4 · Small: 3
+  extras: 37,   // Global Certs: 15 · Hackathons: 10 · SHL/NCET Assessment: 10 · Professional Memberships: 2
 } as const;
 
 export const TOTAL_CAP = 100;
+
+export interface SrmMetricDefinition {
+  id: string;
+  name: string;
+  allottedMarks: number;
+  splitUp: string;
+  category: "academic" | "github" | "coding" | "internship" | "projects" | "extras";
+}
+
+export const SRM_OFFICIAL_METRICS: SrmMetricDefinition[] = [
+  {
+    id: "tenth",
+    name: "10th Percentage",
+    allottedMarks: 2.5,
+    splitUp: "96 to 100% – 2.5 Marks | 91 to 95% – 2 Marks | 86 to 90% – 1.5 Marks | 75 to 85% – 1 Mark | Below 75% – 0.5 Mark",
+    category: "academic",
+  },
+  {
+    id: "twelfth",
+    name: "12th Percentage",
+    allottedMarks: 2.5,
+    splitUp: "96 to 100% – 2.5 Marks | 91 to 95% – 2 Marks | 86 to 90% – 1.5 Marks | 75 to 85% – 1 Mark | Below 75% – 0.5 Mark",
+    category: "academic",
+  },
+  {
+    id: "cgpa",
+    name: "CGPA",
+    allottedMarks: 5.0,
+    splitUp: "> 9.5 CGPA – 5 Marks | 9.1 to 9.5 – 4 Marks | 8.6 to 9.0 – 3 Marks | 7.5 to 8.5 – 2 Marks | Below 7.5 – 1 Mark",
+    category: "academic",
+  },
+  {
+    id: "github",
+    name: "GitHub Profile",
+    allottedMarks: 15.0,
+    splitUp: "Contribs/Repos in 1y (5 Mks) + Monthly Freq (2 Mks) + Community Projects (3 Mks) + Collaborations (5 Mks)",
+    category: "github",
+  },
+  {
+    id: "coding",
+    name: "Coding Practice Platform",
+    allottedMarks: 10.0,
+    splitUp: "Badges/Recognitions (5 Marks: ≥25→5, 20→4, 15→3, 10→2, 5→1) + Medium/Hard Solved (5 Marks: >200→5, 150-200→4, 100-150→3, 50-100→2, 25-50→1)",
+    category: "coding",
+  },
+  {
+    id: "internship",
+    name: "Internship Experience",
+    allottedMarks: 10.0,
+    splitUp: "DRDO/ISRO/IIT/NIT/Research/SRM Placement (5 Mks) | Fortune 500 (4 Mks) | Small Co (3 Mks) | <3 Mo (2 Mks) | Paid (1 Mk)",
+    category: "internship",
+  },
+  {
+    id: "certifications",
+    name: "Skillset & Global Certifications",
+    allottedMarks: 15.0,
+    splitUp: "Global Certs (IBM, Cisco, RedHat, etc.): 5 Mks each | NPTEL: 2 Mks each | Coursera: 1 Mk each (Max 5 courses)",
+    category: "extras",
+  },
+  {
+    id: "projects",
+    name: "Projects Done",
+    allottedMarks: 5.0,
+    splitUp: "Tier-1 (IIT/NIT/DRDO/ISRO/Samsung/Apollo): 5 Mks | Mobile/Web App: 3 Mks each | Mini Project: 1-2 Mks (Max 3 projects)",
+    category: "projects",
+  },
+  {
+    id: "fsd",
+    name: "Full Stack Developer Experience",
+    allottedMarks: 5.0,
+    splitUp: "One verified FSD Project: 5 Marks | No FSD Projects: 0 Marks (Max 1 FSD Project)",
+    category: "projects",
+  },
+  {
+    id: "hackathons",
+    name: "Coding Competition & Hackathons Won",
+    allottedMarks: 10.0,
+    splitUp: "First Prize: 5 Mks | Second Prize: 4 Mks | Third Prize: 3 Mks | Participated: 1 Mk (Max 4 Competitions)",
+    category: "extras",
+  },
+  {
+    id: "inhouse",
+    name: "Inhouse Projects Done",
+    allottedMarks: 8.0,
+    splitUp: "Under SRMIST faculty or other University (UROP, SERI, Special Lab Projects): 4 Marks each (Max 2 projects)",
+    category: "projects",
+  },
+  {
+    id: "memberships",
+    name: "Membership of Professional Bodies",
+    allottedMarks: 2.0,
+    splitUp: "At least one membership in IEEE, IET, ACM, CSI, ISTE with valid certificate: 2 Marks | No Membership: 0",
+    category: "extras",
+  },
+  {
+    id: "assessment",
+    name: "SHL / NCET / Talent Discovery Assessment",
+    allottedMarks: 10.0,
+    splitUp: "90-100: 10 | 80-89: 9 | 70-79: 8 | 65-69: 7 | 60-64: 6 | 55-59: 5 | 50-54: 4 | 40-49: 3 | 30-39: 2 | 25-29: 1",
+    category: "extras",
+  },
+];
+
 
 export interface ProofLink {
   label: string;
@@ -181,91 +287,3 @@ export interface SubmitStudentInput {
   leetcodeUrl?: string;
   proofUrls?: ProofLink[];
 }
-
-export interface SrmMetricCriterion {
-  id: string;
-  name: string;
-  allottedMarks: number;
-  splitUp: string;
-}
-
-export const SRM_OFFICIAL_METRICS: SrmMetricCriterion[] = [
-  {
-    id: "metric-1",
-    name: "10th Standard Academic Marksheet",
-    allottedMarks: 2.5,
-    splitUp: ">=96% (2.5 M), 91-95% (2.0 M), 86-90% (1.5 M), 75-85% (1.0 M), <75% (0.5 M)",
-  },
-  {
-    id: "metric-2",
-    name: "12th Standard Academic Marksheet",
-    allottedMarks: 2.5,
-    splitUp: ">=96% (2.5 M), 91-95% (2.0 M), 86-90% (1.5 M), 75-85% (1.0 M), <75% (0.5 M)",
-  },
-  {
-    id: "metric-3",
-    name: "Degree CGPA / Semester Academic Record",
-    allottedMarks: 5.0,
-    splitUp: ">9.5 (5.0 M), 9.1-9.5 (4.0 M), 8.6-9.0 (3.0 M), 7.5-8.5 (2.0 M), <7.5 (1.0 M)",
-  },
-  {
-    id: "metric-4",
-    name: "GitHub Repositories & 1-Year Contributions",
-    allottedMarks: 5.0,
-    splitUp: ">=500 contribs / 20 repos (5 M), >=250 contribs / 10 repos (4 M), >=100 contribs (3 M)",
-  },
-  {
-    id: "metric-5",
-    name: "GitHub Consistency, Stars & Community Activity",
-    allottedMarks: 5.0,
-    splitUp: "Consistent monthly commit activity, repository stars earned, followers & community profile",
-  },
-  {
-    id: "metric-6",
-    name: "GitHub Collaborations & Open Source Pull Requests",
-    allottedMarks: 5.0,
-    splitUp: "External repository contributions, merged pull requests, and collaborative team repositories",
-  },
-  {
-    id: "metric-7",
-    name: "Coding Platforms: Badges & Topic Recognitions",
-    allottedMarks: 5.0,
-    splitUp: "50/100-day consistency badges, annual challenge badges, and study plan completion",
-  },
-  {
-    id: "metric-8",
-    name: "Coding Platforms: Medium & Hard Problems Solved",
-    allottedMarks: 5.0,
-    splitUp: ">=50 Hard / >=150 Medium (5 M), >=20 Hard / >=80 Medium (3 M), >=5 Hard / >=30 Medium (1.5 M)",
-  },
-  {
-    id: "metric-9",
-    name: "Internship & Research Experience",
-    allottedMarks: 10.0,
-    splitUp: "DRDO / ISRO / IIT / NIT / Research Labs (5 M) | Fortune 500 (4 M) | Startups (3 M) | <3 Mo (2 M)",
-  },
-  {
-    id: "metric-10",
-    name: "Core Project Portfolio & Live Deployments",
-    allottedMarks: 5.0,
-    splitUp: "Functional deployed applications with live demo link, structured repository, and documentation",
-  },
-  {
-    id: "metric-11",
-    name: "Full-Stack Development (FSD) Project",
-    allottedMarks: 5.0,
-    splitUp: "End-to-end full-stack project (frontend + API + database + secure user authentication)",
-  },
-  {
-    id: "metric-12",
-    name: "In-House Projects (UROP / SERI / Campus Initiatives)",
-    allottedMarks: 8.0,
-    splitUp: "Undergraduate Research Opportunity (UROP) or SERI campus research project with approved report",
-  },
-  {
-    id: "metric-13",
-    name: "Global Certs, Hackathons, SHL Assessment & Memberships",
-    allottedMarks: 37.0,
-    splitUp: "Global Certifications (15 M) + Hackathons (10 M) + SHL/NCET Assessment (10 M) + Professional Memberships (2 M)",
-  },
-];

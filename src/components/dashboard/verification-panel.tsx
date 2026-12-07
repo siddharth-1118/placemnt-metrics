@@ -1,8 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ExternalLink, FileText, Trash2, X, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { Badge, Button, Card, CardContent } from "@/components/ui";
+import {
+  AlertTriangle,
+  Check,
+  CheckCheck,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  Loader2,
+  Trash2,
+  X,
+} from "lucide-react";
+import { Badge, Button } from "@/components/ui";
 import { docCategoryLabel, linkCategoryLabel, auditStudentDocuments } from "@/lib/categories";
 import type { DocumentDto, ProjectLinkDto } from "@/lib/types";
 
@@ -36,7 +46,10 @@ async function reviewApi(
 }
 
 async function deleteApi(kind: "document" | "link", id: string) {
-  const url = kind === "document" ? `/api/documents?id=${encodeURIComponent(id)}` : `/api/project-links?id=${encodeURIComponent(id)}`;
+  const url =
+    kind === "document"
+      ? `/api/documents?id=${encodeURIComponent(id)}`
+      : `/api/project-links?id=${encodeURIComponent(id)}`;
   const res = await fetch(url, { method: "DELETE" });
   if (!res.ok) {
     const b = await res.json().catch(() => ({}));
@@ -44,10 +57,6 @@ async function deleteApi(kind: "document" | "link", id: string) {
   }
 }
 
-/**
- * Evaluator panel: every student-uploaded document (viewable inline) and
- * project link with per-item verify / reject actions.
- */
 export function VerificationPanel({
   documents,
   links,
@@ -58,6 +67,7 @@ export function VerificationPanel({
   onChanged?: () => void;
 }) {
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [openDocId, setOpenDocId] = useState<string | null>(null);
 
@@ -79,6 +89,26 @@ export function VerificationPanel({
     }
   }
 
+  async function verifyAllPending() {
+    const pendingDocs = documents.filter((d) => d.status === "PENDING");
+    const pendingLinks = links.filter((l) => l.status === "PENDING");
+    if (pendingDocs.length === 0 && pendingLinks.length === 0) return;
+
+    setError(null);
+    setBatchBusy(true);
+    try {
+      await Promise.all([
+        ...pendingDocs.map((d) => reviewApi("document", d.id, "VERIFIED")),
+        ...pendingLinks.map((l) => reviewApi("link", l.id, "VERIFIED")),
+      ]);
+      onChanged?.();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
   async function remove(kind: "document" | "link", id: string, name: string) {
     if (!window.confirm(`Delete “${name}”? The student will be notified to re-upload it.`)) return;
     setError(null);
@@ -93,120 +123,94 @@ export function VerificationPanel({
     }
   }
 
-  const pendingDocs = documents.filter((d) => d.status === "PENDING").length;
-  const pendingLinks = links.filter((l) => l.status === "PENDING").length;
+  const pendingDocsCount = documents.filter((d) => d.status === "PENDING").length;
+  const pendingLinksCount = links.filter((l) => l.status === "PENDING").length;
+  const totalPending = pendingDocsCount + pendingLinksCount;
   const audit = auditStudentDocuments(documents);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-[#1c2024] dark:text-white">
-            Document Verification
+          <h3 className="text-sm font-semibold text-foreground">
+            Documents &amp; Proof Links
           </h3>
-          {(pendingDocs > 0 || pendingLinks > 0) && (
-            <Badge variant="warning">
-              {pendingDocs + pendingLinks} awaiting review
-            </Badge>
+          {totalPending > 0 && (
+            <Badge variant="warning">{totalPending} awaiting review</Badge>
           )}
         </div>
-        <div className="text-xs">
+
+        <div className="flex items-center gap-2">
           {audit.isComplete ? (
-            <span className="font-semibold text-[#165b33] dark:text-[#78d69f] inline-flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5" /> All Mandatory Documents Uploaded
-            </span>
+            <Badge variant="success">
+              <CheckCircle2 className="h-3 w-3" />
+              <span>Mandatory Docs Complete</span>
+            </Badge>
           ) : (
-            <span className="font-semibold text-[#b45309] dark:text-[#fcd34d] inline-flex items-center gap-1">
-              <AlertTriangle className="h-3.5 w-3.5 text-[#d97706]" /> {audit.summaryText}
-            </span>
+            <Badge variant="warning">
+              <AlertTriangle className="h-3 w-3" />
+              <span>{audit.summaryText}</span>
+            </Badge>
+          )}
+
+          {totalPending > 0 && (
+            <Button
+              size="sm"
+              onClick={verifyAllPending}
+              disabled={batchBusy}
+              className="h-7 gap-1 px-2.5 text-xs"
+            >
+              {batchBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <CheckCheck className="h-3.5 w-3.5" />
+              )}
+              <span>Verify All Pending ({totalPending})</span>
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Audit Banner: Highlight Missing Documents or Complete Status */}
-      {audit.missingCount > 0 ? (
-        <div className="rounded-md border border-[#fcd34d] bg-[#fef3c7] p-3 text-xs dark:border-[#78350f] dark:bg-[#381e05]">
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-[#d97706] mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-bold text-[#92400e] dark:text-[#fde68a]">
-                Missing Documents ({audit.missingCount} of {audit.requiredTotal} required documents not uploaded)
-              </p>
-              <p className="text-[11px] text-[#78350f] dark:text-[#fcd34d]">
-                The student has not yet uploaded the following mandatory verification documents:
-              </p>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {audit.missingDocLabels.map((name) => (
-                  <span
-                    key={name}
-                    className="inline-flex items-center gap-1 rounded border border-[#fca5a5] bg-[#fee2e2] px-2 py-0.5 text-[11px] font-semibold text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#450a0a] dark:text-[#fca5a5]"
-                  >
-                    <AlertTriangle className="h-3 w-3" />
-                    <span>{name}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
+      {/* Mandatory Marksheets Checklist */}
+      <div className="rounded-lg border border-border bg-muted/30 p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">
+            Required Academic Marksheets ({audit.uploadedCount}/{audit.requiredTotal})
+          </span>
+          {audit.missingCount > 0 && (
+            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+              Missing: {audit.missingDocLabels.join(", ")}
+            </span>
+          )}
         </div>
-      ) : (
-        <div className="rounded-md border border-[#b8ddc4] bg-[#eaf4ed] p-3 text-xs text-[#165b33] dark:border-[#215736] dark:bg-[#133822] dark:text-[#78d69f]">
-          <div className="flex items-start gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#165b33] dark:text-[#78d69f] mt-0.5" />
-            <div>
-              <p className="font-bold">
-                Mandatory Verification Complete ({audit.requiredTotal}/{audit.requiredTotal})
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#2e6945] dark:text-[#a0e4bd]">
-                All mandatory verification marksheets (10th Marksheet, 12th Marksheet, CGPA Marksheet) have been uploaded.
-                {audit.hasPendingVerification
-                  ? " Please review pending uploads below before final verification."
-                  : " All uploaded documents are accounted for."}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Mandatory Verification Checklist */}
-      <div className="rounded-md border border-[#e2ded5] bg-[#faf8f5] p-3 dark:border-[#262f3c] dark:bg-[#161c24]">
-        <div className="text-xs font-bold text-[#1c2024] dark:text-white mb-2">
-          Required Verification Marksheets Checklist
-        </div>
         <div className="grid gap-2 sm:grid-cols-3">
           {audit.checklist.map((item) => (
             <div
               key={item.category}
-              className={`rounded border p-2.5 text-xs flex flex-col justify-between ${
-                item.uploaded
-                  ? "border-[#b8ddc4] bg-white dark:border-[#215736] dark:bg-[#1b222c]"
-                  : "border-[#fca5a5] bg-white dark:border-[#7f1d1d] dark:bg-[#1b222c]"
-              }`}
+              className="flex flex-col justify-between rounded-md border border-border bg-card p-2.5 text-xs"
             >
-              <div>
-                <div className="font-semibold text-[#1c2024] dark:text-white flex items-center justify-between">
-                  <span>{item.label}</span>
-                  {item.uploaded ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#165b33] dark:text-[#78d69f]" />
-                  ) : (
-                    <AlertTriangle className="h-3.5 w-3.5 text-[#dc2626]" />
-                  )}
-                </div>
-                <p className="text-[10px] text-[#5c6470] dark:text-[#94a3b8] truncate mt-0.5">
-                  {item.fileName || (item.uploaded ? "File attached" : "Not uploaded")}
-                </p>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-foreground">{item.label}</span>
+                {item.uploaded ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-500" />
+                )}
               </div>
-              <div className="mt-2 pt-1 border-t border-[#f0ece4] dark:border-[#262f3c]">
+              <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                {item.fileName || (item.uploaded ? "Uploaded" : "Not uploaded")}
+              </p>
+              <div className="mt-2">
                 {item.uploaded ? (
                   item.status === "VERIFIED" ? (
                     <Badge variant="success" className="text-[10px]">Verified</Badge>
                   ) : (
-                    <Badge variant="warning" className="text-[10px]">Uploaded · Pending Review</Badge>
+                    <Badge variant="warning" className="text-[10px]">Pending Review</Badge>
                   )
                 ) : (
-                  <Badge variant="destructive" className="text-[10px] bg-[#fee2e2] text-[#991b1b] border-[#fca5a5] dark:bg-[#450a0a] dark:text-[#fca5a5]">
-                    Missing
-                  </Badge>
+                  <Badge variant="destructive" className="text-[10px]">Missing</Badge>
                 )}
               </div>
             </div>
@@ -215,86 +219,113 @@ export function VerificationPanel({
       </div>
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
           {error}
         </div>
       )}
 
       {documents.length === 0 && links.length === 0 ? (
-        <p className="text-xs text-muted-foreground italic">
-          No files or external links have been submitted by the student yet.
+        <p className="py-4 text-center text-xs text-muted-foreground">
+          No files or project links have been submitted by this student yet.
         </p>
       ) : (
         <div className="space-y-4">
           {documents.length > 0 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Uploaded Documents ({documents.length})
+              </p>
               {documents.map((d) => (
-                <div key={d.id} className="rounded-lg border bg-card">
-                  <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-                    <FileText className="h-4 w-4 shrink-0 text-primary" />
+                <div key={d.id} className="rounded-md border border-border bg-card">
+                  <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 text-xs">
+                    <FileText className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                     <button
                       type="button"
-                      className="min-w-0 flex-1 truncate text-left hover:underline"
+                      className="min-w-0 flex-1 truncate text-left font-medium text-foreground hover:underline"
                       onClick={() => setOpenDocId(openDocId === d.id ? null : d.id)}
-                      title="Toggle preview"
+                      title="Toggle inline preview"
                     >
                       {d.note || d.fileName}
                     </button>
-                    <span className="shrink-0 text-xs text-muted-foreground">{docCategoryLabel(d.category)}</span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">{fmtSize(d.sizeBytes)}</span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {docCategoryLabel(d.category)}
+                    </span>
+                    <span className="tnum shrink-0 text-[11px] text-muted-foreground">
+                      {fmtSize(d.sizeBytes)}
+                    </span>
                     <StatusBadge status={d.status} />
-                    <div className="flex shrink-0 gap-1">
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-[11px]"
+                        onClick={() => setOpenDocId(openDocId === d.id ? null : d.id)}
+                      >
+                        {openDocId === d.id ? "Hide" : "Preview"}
+                      </Button>
                       <a
                         href={d.fileUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs hover:bg-accent"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-medium text-foreground hover:bg-muted"
                       >
-                        Open <ExternalLink className="h-3 w-3" />
+                        <span>Open</span>
+                        <ExternalLink className="h-3 w-3" />
                       </a>
                       <Button
                         size="icon"
-                        className="h-8 w-8"
-                        title="Verify"
+                        className="h-7 w-7"
+                        title="Verify document"
                         disabled={busyId === d.id || d.status === "VERIFIED"}
                         onClick={() => act("document", d.id, "VERIFIED")}
                       >
-                        <Check className="h-4 w-4" />
+                        <Check className="h-3.5 w-3.5" />
                       </Button>
                       <Button
                         size="icon"
                         variant="destructive"
-                        className="h-8 w-8"
-                        title="Reject"
+                        className="h-7 w-7"
+                        title="Reject document"
                         disabled={busyId === d.id || d.status === "REJECTED"}
                         onClick={() => act("document", d.id, "REJECTED", "Proof not acceptable")}
                       >
-                        <X className="h-4 w-4" />
+                        <X className="h-3.5 w-3.5" />
                       </Button>
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
-                        title="Delete — student must re-upload"
+                        className="h-7 w-7 text-muted-foreground hover:text-red-600"
+                        title="Delete document"
                         disabled={busyId === d.id}
                         onClick={() => remove("document", d.id, d.note || d.fileName)}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </div>
                   {openDocId === d.id && (
-                    <div className="border-t p-2">
+                    <div className="border-t border-border bg-muted/20 p-3">
                       {d.mimeType === "application/pdf" ? (
-                        <iframe src={d.fileUrl} title={d.fileName} className="h-96 w-full rounded-lg border" />
+                        <iframe
+                          src={d.fileUrl}
+                          title={d.fileName}
+                          className="h-96 w-full rounded-md border border-border bg-white"
+                        />
                       ) : (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={d.fileUrl} alt={d.fileName} className="max-h-96 rounded-lg border" />
+                        <img
+                          src={d.fileUrl}
+                          alt={d.fileName}
+                          className="mx-auto max-h-96 rounded-md border border-border"
+                        />
                       )}
                     </div>
                   )}
                   {d.reviewNote && (
-                    <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">Review note: {d.reviewNote}</p>
+                    <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+                      Review note: {d.reviewNote}
+                    </p>
                   )}
                 </div>
               ))}
@@ -302,45 +333,58 @@ export function VerificationPanel({
           )}
 
           {links.length > 0 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Project &amp; Deployment Links ({links.length})
+              </p>
               {links.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
-                  <ExternalLink className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="font-medium">{l.label}</span>
-                  <a href={l.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-xs text-primary hover:underline">
+                <div
+                  key={l.id}
+                  className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card px-3 py-2.5 text-xs"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                  <span className="font-medium text-foreground">{l.label}</span>
+                  <a
+                    href={l.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 flex-1 truncate font-mono text-[11px] text-emerald-700 hover:underline dark:text-emerald-400"
+                  >
                     {l.url}
                   </a>
-                  <span className="shrink-0 text-xs text-muted-foreground">{linkCategoryLabel(l.category)}</span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                    {linkCategoryLabel(l.category)}
+                  </span>
                   <StatusBadge status={l.status} />
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     <Button
                       size="icon"
-                      className="h-8 w-8"
-                      title="Verify"
+                      className="h-7 w-7"
+                      title="Verify link"
                       disabled={busyId === l.id || l.status === "VERIFIED"}
                       onClick={() => act("link", l.id, "VERIFIED")}
                     >
-                      <Check className="h-4 w-4" />
+                      <Check className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       size="icon"
                       variant="destructive"
-                      className="h-8 w-8"
-                      title="Reject"
+                      className="h-7 w-7"
+                      title="Reject link"
                       disabled={busyId === l.id || l.status === "REJECTED"}
                       onClick={() => act("link", l.id, "REJECTED")}
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       size="icon"
                       variant="outline"
-                      className="h-8 w-8"
-                      title="Delete — student must re-add"
+                      className="h-7 w-7 text-muted-foreground hover:text-red-600"
+                      title="Delete link"
                       disabled={busyId === l.id}
                       onClick={() => remove("link", l.id, l.label)}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </div>

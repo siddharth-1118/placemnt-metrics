@@ -2,23 +2,34 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, RefreshCw, Save, ShieldCheck, UserRound, X, Loader2, CheckCircle2,
+  AlertTriangle,
+  CheckCircle2,
+  Code2,
+  FileCheck2,
+  LayoutList,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  UserRound,
+  X,
 } from "lucide-react";
-import { Button, Input, Label, Badge, Card, CardContent } from "@/components/ui";
+import { Badge, Button, Input, Label } from "@/components/ui";
 import { GithubCard } from "@/components/dashboard/github-card";
 import { LeetcodeCard } from "@/components/dashboard/leetcode-card";
 import { VerificationPanel } from "@/components/dashboard/verification-panel";
 import { SCORE_CAPS, SRM_OFFICIAL_METRICS, type ScoreBreakdown, type StudentDto } from "@/lib/types";
 import { auditStudentDocuments } from "@/lib/categories";
-import { fmtPct, fmtNumber, timeAgo } from "@/lib/utils";
+import { cn, fmtNumber, fmtPct, timeAgo } from "@/lib/utils";
+
+export type DetailTab = "scores" | "documents" | "coding";
 
 const SCORE_FIELDS: { key: keyof ScoreBreakdown & string; label: string; cap: number; hint: string }[] = [
-  { key: "academic", label: "1. Academic Marks", cap: SCORE_CAPS.academic, hint: "10th % (2.5) + 12th % (2.5) + CGPA (5.0)" },
-  { key: "github", label: "2. GitHub Profile", cap: SCORE_CAPS.github, hint: "1y Contribs/Repos (5) + Monthly (2) + Community (3) + Collabs (5)" },
-  { key: "coding", label: "3. Coding Practice Platform", cap: SCORE_CAPS.coding, hint: "Badges/Recognitions (5) + Medium/Hard Solved (5)" },
-  { key: "internship", label: "4. Internship Experience", cap: SCORE_CAPS.internship, hint: "DRDO/ISRO/IIT/NIT/Research (5) | F500 (4) | Small (3) | <3 Mo (2)" },
-  { key: "projects", label: "5. Projects & FSD", cap: SCORE_CAPS.projects, hint: "Projects Done (5) + FSD Project (5) + Inhouse UROP/SERI (8)" },
-  { key: "extras", label: "6. Certs, Hackathons & Assessment", cap: SCORE_CAPS.extras, hint: "Global Certs (15) + Hackathons (10) + SHL/NCET (10) + Memberships (2)" },
+  { key: "academic", label: "Academic Marks", cap: SCORE_CAPS.academic, hint: "10th % (2.5) + 12th % (2.5) + CGPA (5.0)" },
+  { key: "github", label: "GitHub Profile", cap: SCORE_CAPS.github, hint: "1y Contribs/Repos (5) + Monthly (2) + Community (3) + Collabs (5)" },
+  { key: "coding", label: "Coding Platforms", cap: SCORE_CAPS.coding, hint: "Badges/Recognitions (5) + Medium/Hard Solved (5)" },
+  { key: "internship", label: "Internship Experience", cap: SCORE_CAPS.internship, hint: "DRDO/ISRO/IIT/NIT (5) · F500 (4) · Startup (3) · <3 Mo (2)" },
+  { key: "projects", label: "Projects & FSD", cap: SCORE_CAPS.projects, hint: "Projects Done (5) + FSD Project (5) + Inhouse UROP/SERI (8)" },
+  { key: "extras", label: "Certs, Hackathons & SHL", cap: SCORE_CAPS.extras, hint: "Global Certs (15) + Hackathons (10) + SHL (10) + Memberships (2)" },
 ];
 
 function diffRows(s: StudentDto) {
@@ -37,7 +48,7 @@ function diffRows(s: StudentDto) {
       match: ghData ? submittedLogin.toLowerCase() === ghData.login.toLowerCase() : null,
     });
     rows.push({
-      label: "Public repos",
+      label: "Public repositories",
       submitted: "—",
       scraped: ghData ? String(ghData.publicRepos) : "—",
       match: null,
@@ -48,15 +59,9 @@ function diffRows(s: StudentDto) {
       scraped: ghData ? String(ghData.contributionsLastYear) : "—",
       match: null,
     });
-    rows.push({
-      label: "Stars earned",
-      submitted: "—",
-      scraped: ghData ? String(ghData.totalStars) : "—",
-      match: null,
-    });
   }
   if (s.leetcodeUrl) {
-    const submittedUser = (s.leetcodeUrl.match(/leetcode\.com\/(?:u\/)?([^/?#]+)/i)?.[1] ?? "");
+    const submittedUser = s.leetcodeUrl.match(/leetcode\.com\/(?:u\/)?([^/?#]+)/i)?.[1] ?? "";
     rows.push({
       label: "LeetCode username",
       submitted: submittedUser || "—",
@@ -66,13 +71,9 @@ function diffRows(s: StudentDto) {
     rows.push({
       label: "Problems solved",
       submitted: "—",
-      scraped: lcData ? `${lcData.solvedTotal} (E${lcData.solvedEasy} / M${lcData.solvedMedium} / H${lcData.solvedHard})` : "—",
-      match: null,
-    });
-    rows.push({
-      label: "Contest rating",
-      submitted: "—",
-      scraped: lcData?.contestRating !== null && lcData ? String(Math.round(lcData.contestRating)) : "—",
+      scraped: lcData
+        ? `${lcData.solvedTotal} (E${lcData.solvedEasy} / M${lcData.solvedMedium} / H${lcData.solvedHard})`
+        : "—",
       match: null,
     });
     rows.push({
@@ -87,25 +88,40 @@ function diffRows(s: StudentDto) {
 
 export function StudentDetailModal({
   studentId,
+  initialTab = "scores",
   onClose,
   onChanged,
 }: {
   studentId: string;
+  initialTab?: DetailTab;
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const [tab, setTab] = useState<DetailTab>(initialTab);
   const [student, setStudent] = useState<StudentDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [scores, setScores] = useState<ScoreBreakdown>({ academic: 0, github: 0, coding: 0, projects: 0, internship: 0, extras: 0 });
+  const [scores, setScores] = useState<ScoreBreakdown>({
+    academic: 0,
+    github: 0,
+    coding: 0,
+    projects: 0,
+    internship: 0,
+    extras: 0,
+  });
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [rescraping, setRescraping] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
 
   useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab, studentId]);
+
+  useEffect(() => {
     let alive = true;
     async function load() {
+      setLoading(true);
       try {
         const res = await fetch(`/api/students/${studentId}`, { cache: "no-store" });
         const body = await res.json();
@@ -143,8 +159,8 @@ export function StudentDetailModal({
   );
   const rows = useMemo(() => (student ? diffRows(student) : []), [student]);
 
-  // Poll while any scrape job is still running/pending.
-  const pendingScrapes = student?.scrapes.some((s) => s.status === "RUNNING" || s.status === "PENDING") ?? false;
+  const pendingScrapes =
+    student?.scrapes.some((s) => s.status === "RUNNING" || s.status === "PENDING") ?? false;
   useEffect(() => {
     if (!pendingScrapes) return;
     const t = setInterval(async () => {
@@ -184,9 +200,17 @@ export function StudentDetailModal({
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body?.error ?? "Failed to save scores");
-      setStudent(body.student);
+      setStudent((prev) =>
+        prev
+          ? {
+              ...body.student,
+              documents: prev.documents,
+              projectLinks: prev.projectLinks,
+            }
+          : body.student
+      );
       setSavedFlash(true);
-      setTimeout(() => setSavedFlash(false), 2000);
+      setTimeout(() => setSavedFlash(false), 2500);
       onChanged();
     } catch (e) {
       setError((e as Error).message);
@@ -212,102 +236,351 @@ export function StudentDetailModal({
     }
   }
 
+  const docAudit = student ? auditStudentDocuments(student.documents) : null;
+  const pendingReviewCount = student
+    ? student.documents.filter((d) => d.status === "PENDING").length +
+      student.projectLinks.filter((l) => l.status === "PENDING").length
+    : 0;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-2 sm:p-4" role="dialog" aria-modal="true">
-      <div className="my-2 w-full max-w-4xl overflow-hidden rounded-md border border-[#ded9ce] bg-white shadow-lg dark:border-[#262f3c] dark:bg-[#1b222c] sm:my-6">
-        {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-[#ded9ce] bg-[#faf8f5] px-5 py-3 dark:border-[#262f3c] dark:bg-[#161c24]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#165b33] text-xs font-bold text-white">
-            {student ? student.fullName.charAt(0).toUpperCase() : <UserRound className="h-4 w-4" />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-bold text-[#1c2024] dark:text-white">
-              {student ? student.fullName : loading ? "Loading Student Records…" : "Student Details"}
-            </h2>
-            <p className="truncate font-mono text-[11px] text-[#5c6470] dark:text-[#94a3b8]">
-              {student ? `${student.registerNumber} · ${student.email}` : ""}
-              {student?.facultyAdvisor ? ` · FA: ${student.facultyAdvisor}` : ""}
-            </p>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/45 p-2 backdrop-blur-[1px] sm:p-6"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="my-2 w-full max-w-4xl overflow-hidden rounded-lg border border-border bg-card shadow-xl sm:my-4">
+        {/* Modal Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-3.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-xs font-bold text-white dark:bg-emerald-600">
+              {student ? student.fullName.charAt(0).toUpperCase() : <UserRound className="h-4 w-4" />}
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold text-foreground">
+                {student ? student.fullName : loading ? "Loading student record…" : "Student Details"}
+              </h2>
+              <p className="truncate font-mono text-[11px] text-muted-foreground">
+                {student ? `${student.registerNumber} · ${student.email}` : ""}
+                {student?.facultyAdvisor ? ` · FA: ${student.facultyAdvisor}` : ""}
+              </p>
+            </div>
           </div>
-          {student && (() => {
-            const docAudit = auditStudentDocuments(student.documents);
-            return (
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {docAudit.missingCount > 0 ? (
-                  <Badge
-                    variant="destructive"
-                    className="bg-[#fee2e2] text-[#991b1b] border-[#fca5a5] dark:bg-[#450a0a] dark:text-[#fca5a5] gap-1 text-[11px]"
-                    title={`Missing documents: ${docAudit.missingDocLabels.join(", ")}`}
-                  >
-                    <AlertTriangle className="h-3 w-3" />
-                    <span>{docAudit.summaryText}</span>
-                  </Badge>
-                ) : (
-                  <Badge variant="success" className="gap-1 text-[11px]">
+
+          <div className="flex items-center gap-2">
+            {student && docAudit && (
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <Badge variant={docAudit.isComplete ? "success" : "warning"}>
+                  {docAudit.isComplete ? (
                     <CheckCircle2 className="h-3 w-3" />
-                    <span>Docs Complete</span>
-                  </Badge>
-                )}
+                  ) : (
+                    <AlertTriangle className="h-3 w-3" />
+                  )}
+                  <span>{docAudit.isComplete ? "Docs Complete" : docAudit.summaryText}</span>
+                </Badge>
                 <Badge variant={student.status === "VERIFIED" ? "success" : "warning"}>
-                  {student.status === "VERIFIED" ? <ShieldCheck className="h-3 w-3" /> : null}
-                  {student.status}
+                  {student.status === "VERIFIED" ? "Verified" : "Pending"}
                 </Badge>
               </div>
-            );
-          })()}
-          <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose} className="h-7 w-7 text-[#5c6470] hover:text-[#1c2024] dark:hover:text-white">
-            <X className="h-4 w-4" />
-          </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Close modal"
+              onClick={onClose}
+              className="h-8 w-8"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-        <div className="space-y-6 p-3 sm:p-5">
+
+        {/* Navigation Tabs */}
+        {student && (
+          <div className="flex items-center gap-1 border-b border-border bg-card px-5 pt-2">
+            <button
+              type="button"
+              onClick={() => setTab("scores")}
+              className={cn(
+                "inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+                tab === "scores"
+                  ? "border-emerald-700 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <LayoutList className="h-3.5 w-3.5" />
+              <span>Overview &amp; Scoring</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("documents")}
+              className={cn(
+                "inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+                tab === "documents"
+                  ? "border-emerald-700 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <FileCheck2 className="h-3.5 w-3.5" />
+              <span>Documents &amp; Links</span>
+              {pendingReviewCount > 0 && (
+                <span className="rounded-full bg-amber-100 px-1.5 py-0.2 text-[10px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                  {pendingReviewCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("coding")}
+              className={cn(
+                "inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+                tab === "coding"
+                  ? "border-emerald-700 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span>Coding Profiles</span>
+            </button>
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="max-h-[75vh] space-y-5 overflow-y-auto p-5 scrollbar-thin">
           {error && (
-            <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              <AlertTriangle className="h-4 w-4" /> {error}
-            </div>
-          )}
-          {loading && (
-            <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading student details…
+            <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
-          {student && (
-            <>
-              {/* Submitted vs scraped comparison */}
-              {rows.length > 0 && (
-                <section>
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                      Submitted vs scraped
+          {loading && (
+            <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-700 dark:text-emerald-400" />
+              <span>Loading student record…</span>
+            </div>
+          )}
+
+          {student && tab === "scores" && (
+            <div className="space-y-5">
+              {/* Academic Snapshot */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-md border border-border bg-muted/30 p-3">
+                  <p className="text-[11px] text-muted-foreground">10th Percentage</p>
+                  <p className="tnum mt-0.5 text-base font-semibold text-foreground">
+                    {fmtPct(student.tenthPercent)}
+                  </p>
+                </div>
+                <div className="rounded-md border border-border bg-muted/30 p-3">
+                  <p className="text-[11px] text-muted-foreground">12th Percentage</p>
+                  <p className="tnum mt-0.5 text-base font-semibold text-foreground">
+                    {fmtPct(student.twelfthPercent)}
+                  </p>
+                </div>
+                <div className="rounded-md border border-border bg-muted/30 p-3">
+                  <p className="text-[11px] text-muted-foreground">Degree CGPA</p>
+                  <p className="tnum mt-0.5 text-base font-semibold text-foreground">
+                    {student.cgpa.toFixed(2)} / 10
+                  </p>
+                </div>
+                <div className="rounded-md border border-border bg-muted/30 p-3">
+                  <p className="text-[11px] text-muted-foreground">Current Rank</p>
+                  <p className="tnum mt-0.5 text-base font-semibold text-emerald-700 dark:text-emerald-400">
+                    {student.rank !== null ? `#${student.rank}` : "Unranked"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Score Entry */}
+              <div className="rounded-lg border border-border bg-muted/20 p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-semibold text-foreground">
+                      Placement Score Entry (100 Marks)
                     </h3>
-                    <Button variant="outline" size="sm" onClick={() => rescrape()} disabled={rescraping}>
-                      {rescraping ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                      Re-scrape
+                    <p className="text-[11px] text-muted-foreground">
+                      Adjust component marks within official rubric caps and save or verify.
+                    </p>
+                  </div>
+                  <div className="flex items-baseline gap-1 rounded-md border border-border bg-card px-3 py-1.5">
+                    <span className="tnum text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                      {total.toFixed(1)}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">/ 100</span>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {SCORE_FIELDS.map((f) => (
+                    <div
+                      key={f.key}
+                      className="space-y-1.5 rounded-md border border-border bg-card p-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-semibold">{f.label}</Label>
+                        <span className="tnum text-[11px] text-muted-foreground">
+                          Max {f.cap}
+                        </span>
+                      </div>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={f.cap}
+                        step="0.5"
+                        value={String(scores[f.key])}
+                        onChange={(e) => {
+                          const v =
+                            e.target.value === ""
+                              ? 0
+                              : Math.min(f.cap, Math.max(0, Number(e.target.value)));
+                          setScores((s) => ({ ...s, [f.key]: v }));
+                        }}
+                      />
+                      <p className="text-[10px] leading-snug text-muted-foreground">{f.hint}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Rubric Reference */}
+                <details className="mt-3 rounded-md border border-border bg-card p-3 text-xs">
+                  <summary className="cursor-pointer font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                    View Official 13-Criteria SRM Rubric Split-Up
+                  </summary>
+                  <div className="mt-2.5 divide-y divide-border border-t border-border pt-2">
+                    {SRM_OFFICIAL_METRICS.map((m, idx) => (
+                      <div
+                        key={m.id}
+                        className="grid grid-cols-1 gap-1 py-2 text-[11px] sm:grid-cols-12"
+                      >
+                        <div className="font-medium text-foreground sm:col-span-4">
+                          {idx + 1}. {m.name}
+                        </div>
+                        <div className="tnum font-semibold text-emerald-700 dark:text-emerald-400 sm:col-span-2">
+                          {m.allottedMarks} M
+                        </div>
+                        <div className="text-muted-foreground sm:col-span-6">{m.splitUp}</div>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+
+                {/* Note & Actions */}
+                <div className="mt-4 space-y-3 border-t border-border pt-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="coord-note">Coordinator Note (Optional)</Label>
+                    <Input
+                      id="coord-note"
+                      placeholder="Add verification comments or feedback for the student…"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => save(false)}
+                      disabled={saving}
+                    >
+                      Save as Pending
+                    </Button>
+                    <Button size="sm" onClick={() => save(true)} disabled={saving}>
+                      {saving ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                      )}
+                      <span>Save &amp; Verify Candidate</span>
+                    </Button>
+                    {savedFlash && <Badge variant="success">Saved &amp; ranks updated</Badge>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {student && tab === "documents" && (
+            <div className="space-y-5">
+              <VerificationPanel
+                documents={student.documents}
+                links={student.projectLinks}
+                onChanged={async () => {
+                  const res = await fetch(`/api/students/${studentId}`, { cache: "no-store" });
+                  if (res.ok) setStudent((await res.json()).student);
+                  onChanged();
+                }}
+              />
+
+              {student.proofUrls.length > 0 && (
+                <div className="rounded-lg border border-border bg-muted/20 p-4">
+                  <h4 className="mb-2 text-xs font-semibold text-foreground">
+                    Additional Submitted Proof Links
+                  </h4>
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {student.proofUrls.map((p, i) => (
+                      <li key={i} className="rounded-md border border-border bg-card px-3 py-2 text-xs">
+                        <span className="font-medium text-foreground">{p.label}: </span>
+                        <a
+                          href={p.url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="break-all font-mono text-emerald-700 hover:underline dark:text-emerald-400"
+                        >
+                          {p.url}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {student && tab === "coding" && (
+            <div className="space-y-5">
+              {rows.length > 0 && (
+                <div>
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-foreground">
+                      Submitted Handles vs Live Scraped Data
+                    </h3>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => rescrape()}
+                      disabled={rescraping}
+                    >
+                      {rescraping ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      <span>Re-scrape Profiles</span>
                     </Button>
                   </div>
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/40 scrollbar-thin">
-                    <table className="w-full min-w-[520px] text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-100/80 text-left text-xs uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+                  <div className="overflow-x-auto rounded-lg border border-border">
+                    <table className="portal-table">
+                      <thead>
                         <tr>
-                          <th className="px-3 py-2 font-medium">Field</th>
-                          <th className="px-3 py-2 font-medium">Submitted</th>
-                          <th className="px-3 py-2 font-medium">Scraped (live)</th>
-                          <th className="px-3 py-2 font-medium">Match</th>
+                          <th>Metric</th>
+                          <th>Submitted</th>
+                          <th>Scraped (Live)</th>
+                          <th>Match</th>
                         </tr>
                       </thead>
                       <tbody>
                         {rows.map((r) => (
-                          <tr key={r.label} className="border-t">
-                            <td className="px-3 py-2 font-medium">{r.label}</td>
-                            <td className="px-3 py-2 text-muted-foreground">{r.submitted}</td>
-                            <td className="px-3 py-2">{r.scraped}</td>
-                            <td className="px-3 py-2">
+                          <tr key={r.label}>
+                            <td className="font-medium">{r.label}</td>
+                            <td className="text-muted-foreground">{r.submitted}</td>
+                            <td className="tnum">{r.scraped}</td>
+                            <td>
                               {r.match === null ? (
                                 <span className="text-muted-foreground">—</span>
                               ) : r.match ? (
-                                <Badge variant="success">match</Badge>
+                                <Badge variant="success">Match</Badge>
                               ) : (
-                                <Badge variant="destructive">mismatch</Badge>
+                                <Badge variant="destructive">Mismatch</Badge>
                               )}
                             </td>
                           </tr>
@@ -316,18 +589,17 @@ export function StudentDetailModal({
                     </table>
                   </div>
                   {student.scrapes.some((s) => s.error) && (
-                    <p className="mt-2 text-xs text-muted-foreground">
+                    <p className="mt-2 text-[11px] text-muted-foreground">
                       {student.scrapes
                         .filter((s) => s.error)
                         .map((s) => `${s.platform}: ${s.error} (${timeAgo(s.finishedAt)})`)
                         .join(" · ")}
                     </p>
                   )}
-                </section>
+                </div>
               )}
 
-              {/* Profile cards */}
-              <section className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-4 lg:grid-cols-2">
                 {(() => {
                   const gh = student.scrapes.find((s) => s.platform === "GITHUB");
                   const lc = student.scrapes.find((s) => s.platform === "LEETCODE");
@@ -338,158 +610,30 @@ export function StudentDetailModal({
                       {ghData ? (
                         <GithubCard data={ghData} />
                       ) : (
-                        <Card>
-                          <CardContent className="pt-5">
-                            <p className="text-sm text-muted-foreground">
-                              {gh?.status === "RUNNING" || gh?.status === "PENDING"
-                                ? "GitHub scrape in progress…"
-                                : student.githubUrl
-                                  ? `GitHub scrape failed: ${gh?.error ?? "unknown error"}`
-                                  : "No GitHub profile provided."}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <div className="rounded-lg border border-border bg-muted/20 p-5 text-xs text-muted-foreground">
+                          {gh?.status === "RUNNING" || gh?.status === "PENDING"
+                            ? "GitHub scrape in progress…"
+                            : student.githubUrl
+                            ? `GitHub scrape failed: ${gh?.error ?? "unknown error"}`
+                            : "No GitHub profile provided."}
+                        </div>
                       )}
                       {lcData ? (
                         <LeetcodeCard data={lcData} />
                       ) : (
-                        <Card>
-                          <CardContent className="pt-5">
-                            <p className="text-sm text-muted-foreground">
-                              {lc?.status === "RUNNING" || lc?.status === "PENDING"
-                                ? "LeetCode scrape in progress…"
-                                : student.leetcodeUrl
-                                  ? `LeetCode scrape failed: ${lc?.error ?? "unknown error"}`
-                                  : "No LeetCode profile provided."}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <div className="rounded-lg border border-border bg-muted/20 p-5 text-xs text-muted-foreground">
+                          {lc?.status === "RUNNING" || lc?.status === "PENDING"
+                            ? "LeetCode scrape in progress…"
+                            : student.leetcodeUrl
+                            ? `LeetCode scrape failed: ${lc?.error ?? "unknown error"}`
+                            : "No LeetCode profile provided."}
+                        </div>
                       )}
                     </>
                   );
                 })()}
-              </section>
-
-              {/* Proof links (legacy free-form) */}
-              {student.proofUrls.length > 0 && (
-                <section>
-                  <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    Other proof links (student-submitted)
-                  </h3>
-                  <ul className="grid gap-2 sm:grid-cols-2">
-                    {student.proofUrls.map((p, i) => (
-                      <li key={i} className="rounded-lg border px-3 py-2 text-sm">
-                        <span className="font-medium">{p.label}</span>
-                        <a
-                          href={p.url}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="ml-2 break-all text-xs text-primary hover:underline"
-                        >
-                          {p.url}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {/* Document & link verification */}
-              <section className="rounded-xl border p-4">
-                <VerificationPanel
-                  documents={student.documents}
-                  links={student.projectLinks}
-                  onChanged={async () => {
-                    const res = await fetch(`/api/students/${studentId}`, { cache: "no-store" });
-                    if (res.ok) setStudent((await res.json()).student);
-                  }}
-                />
-              </section>
-
-              {/* Score entry panel */}
-              <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    Score entry (out of 100) · SRM 2022-2026 &amp; 2023-2027 Rubric
-                  </h3>
-                </div>
-
-                {/* Official Metrics Reference Accordion */}
-                <details className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs dark:border-blue-900/50 dark:bg-blue-950/30">
-                  <summary className="cursor-pointer font-bold text-blue-700 dark:text-blue-400 hover:underline">
-                    View Official SRM 13-Point Placement Metrics Criteria &amp; Split-Up (100 Marks Total)
-                  </summary>
-                  <div className="mt-3 divide-y divide-slate-200 border-t border-blue-200 pt-2 dark:divide-slate-800 dark:border-blue-900/50">
-                    {SRM_OFFICIAL_METRICS.map((m, idx) => (
-                      <div key={m.id} className="py-2 text-[11px] grid grid-cols-1 sm:grid-cols-12 gap-1 items-start">
-                        <div className="sm:col-span-4 font-semibold text-slate-900 dark:text-white">
-                          {idx + 1}. {m.name}
-                        </div>
-                        <div className="sm:col-span-2 font-mono font-bold text-blue-600 dark:text-blue-400">
-                          {m.allottedMarks} Marks
-                        </div>
-                        <div className="sm:col-span-6 text-slate-600 dark:text-slate-400">
-                          {m.splitUp}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </details>
-
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {SCORE_FIELDS.map((f) => (
-                      <div key={f.key} className="space-y-1">
-                        <Label className="text-xs">
-                          {f.label} <span className="text-muted-foreground">/ {f.cap}</span>
-                        </Label>
-                        <Input
-                          type="number"
-                          min={0}
-                          max={f.cap}
-                          step="0.5"
-                          value={String(scores[f.key])}
-                          onChange={(e) => {
-                            const v = e.target.value === "" ? 0 : Math.min(f.cap, Math.max(0, Number(e.target.value)));
-                            setScores((s) => ({ ...s, [f.key]: v }));
-                          }}
-                        />
-                        <p className="text-[11px] text-muted-foreground">{f.hint}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">Total</span>
-                        <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{total.toFixed(1)}</span>
-                        <span className="text-sm text-muted-foreground">/ 100</span>
-                      </div>
-                      {student.rank !== null && (
-                        <Badge variant="secondary">Rank #{student.rank}</Badge>
-                      )}
-                    </div>
-                    <Input
-                      placeholder="Coordinator note (optional)"
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      className="h-9 w-full"
-                    />
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <Button variant="outline" className="w-full sm:w-auto text-xs h-8" onClick={() => save(false)} disabled={saving}>
-                        Save as Pending
-                      </Button>
-                      <Button className="w-full gap-1.5 bg-[#165b33] hover:bg-[#124929] px-4 text-xs font-semibold text-white shadow-sm sm:w-auto h-8" onClick={() => save(true)} disabled={saving}>
-                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
-                        Save &amp; Verify Candidate
-                      </Button>
-                      {savedFlash && <Badge variant="success">Saved — records updated</Badge>}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </>
+              </div>
+            </div>
           )}
         </div>
       </div>

@@ -12,25 +12,22 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "dark",
+  theme: "light",
   setTheme: () => {},
   toggleTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
-  const [mounted, setMounted] = useState(false);
+  const [theme, setThemeState] = useState<Theme>("light");
 
   useEffect(() => {
-    setMounted(true);
     const stored = localStorage.getItem("srm-theme") as Theme | null;
     if (stored === "light" || stored === "dark") {
       setThemeState(stored);
       applyTheme(stored);
     } else {
-      // Default to dark
-      setThemeState("dark");
-      applyTheme("dark");
+      setThemeState("light");
+      applyTheme("light");
     }
   }, []);
 
@@ -52,8 +49,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
+    setTheme(theme === "dark" ? "light" : "dark");
   }
 
   return (
@@ -77,7 +73,9 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 
   if (!mounted) {
     return (
-      <div className={`h-8 w-8 rounded border border-[#ded9ce] bg-[#f9f8f5] dark:border-[#2a3341] dark:bg-[#1b222c] ${className}`} />
+      <div
+        className={`h-8 w-8 rounded-md border border-border bg-card ${className}`}
+      />
     );
   }
 
@@ -85,14 +83,14 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={toggleTheme}
-      className={`relative flex h-8 w-8 items-center justify-center rounded border border-[#ded9ce] bg-white text-[#474f5a] transition hover:bg-[#f2efe9] dark:border-[#2a3341] dark:bg-[#1b222c] dark:text-[#cbd5e1] ${className}`}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
     >
       {theme === "dark" ? (
-        <Sun className="h-3.5 w-3.5 text-amber-500" />
+        <Sun className="h-4 w-4 text-amber-400" />
       ) : (
-        <Moon className="h-3.5 w-3.5 text-[#165b33]" />
+        <Moon className="h-4 w-4 text-slate-600" />
       )}
     </button>
   );

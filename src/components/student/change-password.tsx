@@ -2,13 +2,8 @@
 
 import { useState } from "react";
 import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
-import { Button, Card, CardContent, Input, Label } from "@/components/ui";
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label } from "@/components/ui";
 
-/**
- * Self-service password rotation for the signed-in user — e.g. replacing the
- * temporary password a coordinator issued with one the student chooses.
- * Requires the current password, so a stolen session can't take over.
- */
 export function ChangePasswordCard() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -50,44 +45,71 @@ export function ChangePasswordCard() {
 
   return (
     <Card>
-      <CardContent className="pt-5">
-        <form onSubmit={onSubmit} className="space-y-3" noValidate>
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <KeyRound className="h-4 w-4 text-primary" /> Change password
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Using a temporary password from a coordinator? Replace it with your own here.
-          </p>
+      <CardHeader className="border-b border-border">
+        <CardTitle className="flex items-center gap-2">
+          <KeyRound className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+          <span>Change Password</span>
+        </CardTitle>
+        <CardDescription>
+          Update your account password. Requires your current password for verification.
+        </CardDescription>
+      </CardHeader>
 
+      <CardContent className="pt-5">
+        <form onSubmit={onSubmit} className="space-y-4" noValidate>
           {error && (
-            <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+            <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
           {okMsg && (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-600">
-              <CheckCircle2 className="h-4 w-4 shrink-0" /> {okMsg}
+            <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{okMsg}</span>
             </div>
           )}
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="cp-current" className="text-xs">Current password</Label>
-              <Input id="cp-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+              <Label htmlFor="cp-current">Current Password *</Label>
+              <Input
+                id="cp-current"
+                type="password"
+                autoComplete="current-password"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+                required
+              />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cp-next" className="text-xs">New password</Label>
-              <Input id="cp-next" type="password" autoComplete="new-password" placeholder="Min 8 characters" value={next} onChange={(e) => setNext(e.target.value)} required />
+              <Label htmlFor="cp-next">New Password *</Label>
+              <Input
+                id="cp-next"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Min 8 characters"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+                required
+              />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cp-confirm" className="text-xs">Confirm new</Label>
-              <Input id="cp-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+              <Label htmlFor="cp-confirm">Confirm New Password *</Label>
+              <Input
+                id="cp-confirm"
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                required
+              />
             </div>
           </div>
 
           <Button type="submit" size="sm" variant="outline" disabled={busy}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
-            Update password
+            <span>Update Password</span>
           </Button>
         </form>
       </CardContent>
