@@ -110,12 +110,23 @@ export function toDto(
   registerNumber: string;
   fullName: string;
   email: string;
+  dob?: string | null;
+  personalEmail?: string | null;
+  mobileNumber?: string | null;
+  alternateMobileNumber?: string | null;
+  department?: string | null;
+  specialization?: string | null;
+  section?: string | null;
   facultyAdvisor: string | null;
+  facultyAdvisorEmail?: string | null;
+  facultyAdvisorMobile?: string | null;
+  basicDataCompletedAt?: Date | null;
   tenthPercent: number;
   twelfthPercent: number;
   cgpa: number;
   sgpaSem1: number;
   sgpaSem2: number;
+  sgpaSem3?: number;
   githubUrl: string | null;
   leetcodeUrl: string | null;
   proofUrls: string;
@@ -193,12 +204,23 @@ export function toDto(
     registerNumber: s.registerNumber,
     fullName: s.fullName,
     email: s.email,
+    dob: s.dob ?? null,
+    personalEmail: s.personalEmail ?? null,
+    mobileNumber: s.mobileNumber ?? null,
+    alternateMobileNumber: s.alternateMobileNumber ?? null,
+    department: s.department ?? null,
+    specialization: s.specialization ?? null,
+    section: s.section ?? null,
     facultyAdvisor: s.facultyAdvisor,
+    facultyAdvisorEmail: s.facultyAdvisorEmail ?? null,
+    facultyAdvisorMobile: s.facultyAdvisorMobile ?? null,
+    basicDataCompletedAt: s.basicDataCompletedAt ? s.basicDataCompletedAt.toISOString() : null,
     tenthPercent: s.tenthPercent,
     twelfthPercent: s.twelfthPercent,
     cgpa: derivedCgpa,
     sgpaSem1: s.sgpaSem1,
     sgpaSem2: s.sgpaSem2,
+    sgpaSem3: s.sgpaSem3 ?? 0,
     githubUrl: s.githubUrl,
     leetcodeUrl: s.leetcodeUrl,
     proofUrls,

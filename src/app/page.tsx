@@ -86,6 +86,27 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+
+        {/* II Year (2025-2029) Basic Data Collection Banner */}
+        <div className="mx-auto mt-6 max-w-xl rounded-md border border-[#b8ddc4] bg-[#eaf4ed] p-4 text-left dark:border-[#265335] dark:bg-[#133822]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-bold text-[#165b33] dark:text-[#78d69f]">
+                II Year (2025–2029) Student Basic Data &amp; FA Details
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#2d4a38] dark:text-[#b8ddc4]">
+                Mandatory for all students: update DOB, personal email, mobile numbers, 3rd Sem CGPA, full department/specialization &amp; FA details before 08-01-2027.
+              </p>
+            </div>
+            <Link
+              href="/student/basic-data"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[#165b33] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#124929]"
+            >
+              <span>Fill Basic Data</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
       </div>
 
       {/* 3. Placement Matrix Overview (Simple College Reference Table) */}

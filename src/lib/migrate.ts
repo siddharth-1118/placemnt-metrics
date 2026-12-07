@@ -37,6 +37,17 @@ const REQUIRED_COLUMNS: { name: string; ddl: string }[] = [
   { name: "scoreShl", ddl: `ALTER TABLE "Student" ADD COLUMN "scoreShl" DOUBLE PRECISION NOT NULL DEFAULT 0` },
   { name: "sgpaSem1", ddl: `ALTER TABLE "Student" ADD COLUMN "sgpaSem1" DOUBLE PRECISION NOT NULL DEFAULT 0` },
   { name: "sgpaSem2", ddl: `ALTER TABLE "Student" ADD COLUMN "sgpaSem2" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "sgpaSem3", ddl: `ALTER TABLE "Student" ADD COLUMN "sgpaSem3" DOUBLE PRECISION NOT NULL DEFAULT 0` },
+  { name: "dob", ddl: `ALTER TABLE "Student" ADD COLUMN "dob" TEXT` },
+  { name: "personalEmail", ddl: `ALTER TABLE "Student" ADD COLUMN "personalEmail" TEXT` },
+  { name: "mobileNumber", ddl: `ALTER TABLE "Student" ADD COLUMN "mobileNumber" TEXT` },
+  { name: "alternateMobileNumber", ddl: `ALTER TABLE "Student" ADD COLUMN "alternateMobileNumber" TEXT` },
+  { name: "department", ddl: `ALTER TABLE "Student" ADD COLUMN "department" TEXT` },
+  { name: "specialization", ddl: `ALTER TABLE "Student" ADD COLUMN "specialization" TEXT` },
+  { name: "section", ddl: `ALTER TABLE "Student" ADD COLUMN "section" TEXT` },
+  { name: "facultyAdvisorEmail", ddl: `ALTER TABLE "Student" ADD COLUMN "facultyAdvisorEmail" TEXT` },
+  { name: "facultyAdvisorMobile", ddl: `ALTER TABLE "Student" ADD COLUMN "facultyAdvisorMobile" TEXT` },
+  { name: "basicDataCompletedAt", ddl: `ALTER TABLE "Student" ADD COLUMN "basicDataCompletedAt" TIMESTAMP(3)` },
 ];
 
 export interface EnsureSchemaResult {

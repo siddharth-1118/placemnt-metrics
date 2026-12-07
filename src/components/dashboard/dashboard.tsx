@@ -1385,6 +1385,23 @@ export function Dashboard({
                   Download Excel
                 </Button>
               </div>
+              <div className="mt-3 flex items-center justify-between border-t border-[#e2ded5] pt-3 dark:border-[#262f3c]">
+                <div>
+                  <h3 className="text-xs font-bold text-[#1c2024] dark:text-white">
+                    II Year (2025–2029) Student Basic Data &amp; FA Details (Excel)
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#5c6470] dark:text-[#94a3b8]">
+                    Consolidated &amp; sorted by Registration Number: DOB, personal email, mobile numbers, 3rd Sem CGPA, full department/specialization &amp; FA details.
+                  </p>
+                </div>
+                <a
+                  href="/api/students/basic-data/export"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#165b33] bg-white px-3 text-xs font-medium text-[#165b33] transition hover:bg-[#eaf4ed] dark:border-[#20683f] dark:bg-[#1b222c] dark:text-[#78d69f] dark:hover:bg-[#153422]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download Basic Data</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>

@@ -56,12 +56,14 @@ export function Navbar({ user }: NavbarProps) {
       { href: "/coordinator/dashboard#students", label: "Students" },
       { href: "/coordinator/dashboard#scores", label: "Scores" },
       { href: "/coordinator/dashboard#reports", label: "Reports" },
+      { href: "/student/basic-data", label: "Basic Data" },
       { href: "/#matrix", label: "Placement Matrix" },
       { href: "/coordinator/profile", label: "My Profile" },
     ];
   } else if (isStudent) {
     navLinks = [
       { href: "/my-submission", label: "Dashboard" },
+      { href: "/student/basic-data", label: "Basic Data" },
       { href: "/#matrix", label: "Placement Matrix" },
       { href: "/my-submission#score", label: "My Score" },
       { href: "/my-submission#profile", label: "Profile" },
@@ -69,6 +71,7 @@ export function Navbar({ user }: NavbarProps) {
   } else {
     navLinks = [
       { href: "/", label: "Home" },
+      { href: "/student/basic-data", label: "Basic Data" },
       { href: "/#matrix", label: "Placement Matrix" },
       { href: "/#contributors", label: "Contributors" },
       { href: "/student/submit", label: "Register" },

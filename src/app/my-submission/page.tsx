@@ -104,6 +104,14 @@ export default async function MySubmissionPage() {
               </Button>
             </Link>
           )}
+          <Link href="/student/basic-data">
+            <Button
+              size="sm"
+              className="h-8 bg-[#165b33] text-xs text-white hover:bg-[#124929]"
+            >
+              <span>{student.basicDataCompletedAt ? "Update Basic Data" : "Fill Basic Data"}</span>
+            </Button>
+          </Link>
           <Link href="/student/submit">
             <Button
               variant="outline"

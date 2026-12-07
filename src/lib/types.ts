@@ -284,7 +284,17 @@ export interface StudentDto {
   registerNumber: string;
   fullName: string;
   email: string;
+  dob: string | null;
+  personalEmail: string | null;
+  mobileNumber: string | null;
+  alternateMobileNumber: string | null;
+  department: string | null;
+  specialization: string | null;
+  section: string | null;
   facultyAdvisor: string | null;
+  facultyAdvisorEmail: string | null;
+  facultyAdvisorMobile: string | null;
+  basicDataCompletedAt: string | null;
   tenthPercent: number;
   twelfthPercent: number;
   cgpa: number;
@@ -292,6 +302,8 @@ export interface StudentDto {
   sgpaSem1: number;
   /** Semester 2 SGPA (0–10). */
   sgpaSem2: number;
+  /** Semester 3 SGPA (0–10). */
+  sgpaSem3: number;
   githubUrl: string | null;
   leetcodeUrl: string | null;
   proofUrls: ProofLink[];

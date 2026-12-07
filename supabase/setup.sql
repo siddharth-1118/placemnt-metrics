@@ -40,12 +40,23 @@ CREATE TABLE IF NOT EXISTS "Student" (
     "registerNumber" TEXT NOT NULL,
     "fullName" TEXT NOT NULL,
     "email" TEXT NOT NULL,
+    "dob" TEXT,
+    "personalEmail" TEXT,
+    "mobileNumber" TEXT,
+    "alternateMobileNumber" TEXT,
+    "department" TEXT,
+    "specialization" TEXT,
+    "section" TEXT,
     "facultyAdvisor" TEXT,
+    "facultyAdvisorEmail" TEXT,
+    "facultyAdvisorMobile" TEXT,
+    "basicDataCompletedAt" TIMESTAMP(3),
     "tenthPercent" DOUBLE PRECISION NOT NULL,
     "twelfthPercent" DOUBLE PRECISION NOT NULL,
     "cgpa" DOUBLE PRECISION NOT NULL,
     "sgpaSem1" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "sgpaSem2" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "sgpaSem3" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "githubUrl" TEXT,
     "leetcodeUrl" TEXT,
     "proofUrls" TEXT NOT NULL DEFAULT '[]',
@@ -94,6 +105,17 @@ CREATE INDEX IF NOT EXISTS "Student_totalScore_idx" ON "Student"("totalScore");
 -- ---------------------------------------------------------------------
 ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "sgpaSem1"           DOUBLE PRECISION NOT NULL DEFAULT 0;
 ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "sgpaSem2"           DOUBLE PRECISION NOT NULL DEFAULT 0;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "sgpaSem3"           DOUBLE PRECISION NOT NULL DEFAULT 0;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "dob"                TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "personalEmail"      TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "mobileNumber"       TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "alternateMobileNumber" TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "department"         TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "specialization"     TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "section"            TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "facultyAdvisorEmail" TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "facultyAdvisorMobile" TEXT;
+ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "basicDataCompletedAt" TIMESTAMP(3);
 ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "isSuperAdmin"       BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "canViewSubmissions" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "canScore"           BOOLEAN NOT NULL DEFAULT false;
